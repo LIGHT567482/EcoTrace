@@ -1,16 +1,27 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api";
 
+const GROUP_BY_OPTIONS = [
+  ["TYPE", "Type"],
+  ["BRAND", "Brand"],
+  ["SIZE", "Size"],
+  ["MODEL", "Model"],
+  ["MATERIAL", "Material"],
+  ["OTHER", "Other"],
+];
+
 export default function CategoriesPage() {
   const [categories, setCategories] = useState([]);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [categoryName, setCategoryName] = useState("");
+  const [groupBy, setGroupBy] = useState("");
+  const [groupByOther, setGroupByOther] = useState("");
   const [categoryBusy, setCategoryBusy] = useState(false);
   const [form, setForm] = useState({
     category: "",
     name: "",
-    points_per_item: 1000,
+    points_per_item: "",
   });
 
   function load() {
@@ -39,9 +50,15 @@ export default function CategoriesPage() {
     try {
       await api("/categories/", {
         method: "POST",
-        body: { name: categoryName.trim() },
+        body: {
+          name: categoryName.trim(),
+          group_by: groupBy,
+          group_by_other: groupBy === "OTHER" ? groupByOther.trim() : "",
+        },
       });
       setCategoryName("");
+      setGroupBy("");
+      setGroupByOther("");
       load();
     } catch (err) {
       setError(
@@ -102,7 +119,10 @@ export default function CategoriesPage() {
       <div className="page-head">
         <div>
           <h1>Categories & item types</h1>
-          <p>Item types and reward values used across the system.</p>
+          <p>
+            Choose one grouping for each category. Item points are entered here;
+            their UGX value comes from the active rewards policy.
+          </p>
         </div>
       </div>
       {error && <div className="alert error">{error}</div>}
@@ -119,7 +139,39 @@ export default function CategoriesPage() {
               maxLength={100}
             />
           </label>
-          <button className="btn" disabled={categoryBusy || !categoryName.trim()}>
+          <label className="field">
+            Group values by
+            <select
+              value={groupBy}
+              onChange={(event) => setGroupBy(event.target.value)}
+              required
+            >
+              <option value="">Choose one</option>
+              {GROUP_BY_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </label>
+          {groupBy === "OTHER" && (
+            <label className="field">
+              Describe the grouping
+              <input
+                value={groupByOther}
+                onChange={(event) => setGroupByOther(event.target.value)}
+                required
+                maxLength={50}
+              />
+            </label>
+          )}
+          <button
+            className="btn"
+            disabled={
+              categoryBusy ||
+              !categoryName.trim() ||
+              !groupBy ||
+              (groupBy === "OTHER" && !groupByOther.trim())
+            }
+          >
             {categoryBusy ? "Saving…" : "Add category"}
           </button>
         </form>
@@ -133,6 +185,7 @@ export default function CategoriesPage() {
             <select
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
+              required
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -147,6 +200,7 @@ export default function CategoriesPage() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               required
+              maxLength={100}
             />
           </label>
           <label className="field">
@@ -157,9 +211,10 @@ export default function CategoriesPage() {
               step="1"
               value={form.points_per_item}
               onChange={(e) => setForm({ ...form, points_per_item: e.target.value })}
+              required
             />
           </label>
-          <button className="btn" disabled={!form.category}>
+          <button className="btn" disabled={!form.category || !form.name.trim()}>
             Add
           </button>
         </form>
@@ -179,6 +234,9 @@ export default function CategoriesPage() {
         {categories.map((c) => (
           <div className="card" key={c.id}>
             <h3>{c.name}</h3>
+            <p className="sub">
+              Values grouped by {c.group_by === "OTHER" ? c.group_by_other : c.group_by.toLowerCase()}
+            </p>
             <div className="table-wrap">
               <table>
                 <thead>

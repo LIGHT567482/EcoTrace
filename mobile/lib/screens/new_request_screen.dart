@@ -5,6 +5,7 @@ import '../core/location.dart';
 import '../core/models.dart';
 import '../core/session.dart';
 import '../core/widgets.dart';
+import 'directions_screen.dart';
 import 'location_picker_screen.dart';
 
 class NewRequestScreen extends StatefulWidget {
@@ -111,6 +112,10 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
       });
 
   Future<void> submit() async {
+    if (selected.isEmpty) {
+      setState(() => error = 'Choose at least one logged item.');
+      return;
+    }
     final hasPickupPin = pickupMode && latitude != null && longitude != null;
     if (pickupMode && address.text.trim().isEmpty && !hasPickupPin) {
       setState(
@@ -118,6 +123,10 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             'Enter the pickup address or drop a map pin so the collector '
             'can find you.',
       );
+      return;
+    }
+    if (!pickupMode && dropoff == null) {
+      setState(() => error = 'Choose an active drop-off point.');
       return;
     }
     setState(() {
@@ -253,6 +262,26 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                   )
                   .toList(),
               onChanged: (d) => setState(() => dropoff = d),
+            ),
+          if (dropoff != null &&
+              dropoff!.latitude != null &&
+              dropoff!.longitude != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.directions, size: 18),
+                label: Text('Directions to ${dropoff!.name}'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DirectionsScreen(
+                      destinationLatitude: dropoff!.latitude!,
+                      destinationLongitude: dropoff!.longitude!,
+                      destinationLabel: dropoff!.name,
+                    ),
+                  ),
+                ),
+              ),
             ),
           const SizedBox(height: 12),
           TextField(

@@ -25,7 +25,7 @@ from .models import (
     ProcessingRecord,
     RequestEvent,
 )
-from .request_serializers import RequestCreateSerializer
+from .request_serializers import MeasureWeightSerializer, RequestCreateSerializer
 from .serializers import (
     CategorySerializer,
     CollectionRequestSerializer,
@@ -35,6 +35,13 @@ from .serializers import (
 )
 
 STAFF_ROLES = (User.Role.ADMIN, User.Role.COLLECTOR, User.Role.RECYCLER)
+COLLECTED_STATUSES = (
+    CollectionRequest.Status.COLLECTED,
+    CollectionRequest.Status.IN_TRANSIT,
+    CollectionRequest.Status.RECEIVED,
+    CollectionRequest.Status.PROCESSED,
+    CollectionRequest.Status.REJECTED,
+)
 
 ALLOWED_TRANSITIONS = {
     CollectionRequest.Status.PENDING: {
@@ -144,7 +151,10 @@ class DropOffPointViewSet(viewsets.ModelViewSet):
         if town:
             qs = qs.filter(town__iexact=town)
         user = self.request.user
-        if user.is_anonymous or getattr(user, "role", None) not in STAFF_ROLES:
+        if user.is_anonymous or (
+            getattr(user, "role", None) != User.Role.ADMIN
+            and not getattr(user, "is_superuser", False)
+        ):
             return qs.filter(is_active=True)
         return qs
 
@@ -431,34 +441,19 @@ class ClaimRequestView(RequestActionMixin, APIView):
                 {"detail": "Request is no longer available."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        verification_code = None
-        if obj.request_type == CollectionRequest.Type.PICKUP:
-            verification_code = f"{secrets.randbelow(100_000_000):08d}"
-            obj.pickup_verification_hash = make_password(verification_code)
         if obj.consumer.town.casefold() != request.user.town.casefold():
             return Response(
                 {"detail": "This pickup is outside your assigned town."},
                 status=status.HTTP_403_FORBIDDEN,
             )
         obj.assigned_collector = request.user
-        update_fields = ["assigned_collector", "updated_at"]
-        if verification_code:
-            update_fields.append("pickup_verification_hash")
-        obj.save(update_fields=update_fields)
-        response = self.apply_status(
+        obj.save(update_fields=["assigned_collector", "updated_at"])
+        return self.apply_status(
             obj,
             CollectionRequest.Status.ASSIGNED,
             f"Claimed by {request.user.full_name or request.user.phone}",
             request.user,
         )
-        if response.status_code == status.HTTP_200_OK and verification_code:
-            notify(
-                obj.consumer,
-                f"Pickup verification code: {obj.reference}",
-                f"Share this one-time code with your collector at pickup: {verification_code}",
-                obj,
-            )
-        return response
 
 
 class ReleaseRequestView(RequestActionMixin, APIView):
@@ -474,9 +469,64 @@ class ReleaseRequestView(RequestActionMixin, APIView):
         if result.status_code == 200:
             obj.assigned_collector = None
             obj.pickup_verification_hash = ""
-            obj.save(update_fields=["assigned_collector", "pickup_verification_hash"])
+            obj.measured_weight_kg = None
+            obj.save(
+                update_fields=[
+                    "assigned_collector",
+                    "pickup_verification_hash",
+                    "measured_weight_kg",
+                ]
+            )
             result = Response(CollectionRequestSerializer(obj).data)
         return result
+
+
+class MeasureWeightView(RequestActionMixin, APIView):
+    def post(self, request, pk):
+        if request.user.role != User.Role.COLLECTOR:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        obj = self.get_request_or_404(pk, request.user)
+        if obj is None or obj.assigned_collector_id != request.user.id:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        if obj.status != CollectionRequest.Status.ASSIGNED:
+            return Response(
+                {"detail": "Weight can only be recorded for an assigned request."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer = MeasureWeightSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        measured_weight = serializer.validated_data["measured_weight_kg"]
+        obj.measured_weight_kg = measured_weight
+        update_fields = ["measured_weight_kg", "updated_at"]
+
+        if obj.request_type == CollectionRequest.Type.PICKUP:
+            verification_code = f"{secrets.randbelow(100_000_000):08d}"
+            obj.pickup_verification_hash = make_password(verification_code)
+            update_fields.append("pickup_verification_hash")
+            obj.save(update_fields=update_fields)
+            weight_text = f"{measured_weight:.2f} kg"
+            add_event(
+                obj,
+                obj.status,
+                f"Collector measured {weight_text}; consumer confirmation requested.",
+                request.user,
+            )
+            notify(
+                obj.consumer,
+                f"Pickup verification code: {obj.reference}",
+                f"The collector measured {weight_text} of e-waste. "
+                f"Share this one-time code to confirm the handoff: {verification_code}",
+                obj,
+            )
+            return Response(CollectionRequestSerializer(obj).data)
+
+        obj.save(update_fields=update_fields)
+        return self.apply_status(
+            obj,
+            CollectionRequest.Status.COLLECTED,
+            f"Collector measured {measured_weight:.2f} kg of e-waste.",
+            request.user,
+        )
 
 
 class TransitionRequestView(RequestActionMixin, APIView):
@@ -508,10 +558,22 @@ class TransitionRequestView(RequestActionMixin, APIView):
                     {"detail": "Mark the items as collected first."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            if obj.measured_weight_kg is None:
+                return Response(
+                    {"measured_weight_kg": "Record the collected weight first."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        if (
+            new_status == CollectionRequest.Status.COLLECTED
+        ):
+            if obj.measured_weight_kg is None:
+                return Response(
+                    {"measured_weight_kg": "Enter the collected weight first."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         if (
             new_status == CollectionRequest.Status.COLLECTED
             and obj.request_type == CollectionRequest.Type.PICKUP
-            and user.role == User.Role.COLLECTOR
         ):
             verification_code = str(request.data.get("verification_code", ""))
             if not obj.pickup_verification_hash or not check_password(
@@ -611,6 +673,11 @@ class ProcessRequestView(APIView):
                 {"detail": "Receive the request before processing it."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if obj.measured_weight_kg is None:
+            return Response(
+                {"measured_weight_kg": "A collected weight is required before processing."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         record = ProcessingRecord.objects.filter(request=obj).first()
         method = request.data.get("method")
         if record and method:
@@ -640,12 +707,10 @@ class ProcessRequestView(APIView):
                 Decimal("1"), rounding=ROUND_HALF_UP
             )
         )
-        carbon_total = sum((item.carbon_kg for item in obj.items.all()), 0)
         labels = ", ".join(
             sorted({f"{item.item_type.name} x{item.quantity}" for item in obj.items.all()})
         )
         obj.status = CollectionRequest.Status.PROCESSED
-        obj.carbon_kg = carbon_total
         if not obj.reward_credited:
             wallet = get_or_create_wallet(obj.consumer)
             if points_total > 0:
@@ -661,7 +726,6 @@ class ProcessRequestView(APIView):
                 "status",
                 "reward_credited",
                 "points_earned",
-                "carbon_kg",
                 "updated_at",
             ]
         )
@@ -670,20 +734,22 @@ class ProcessRequestView(APIView):
             defaults={
                 "issued_to": obj.consumer,
                 "summary": labels[:255],
-                "carbon_kg": carbon_total,
             },
         )
         add_event(
             obj,
             CollectionRequest.Status.PROCESSED,
-            f"Disposal verified; {points_total} points credited; "
-            f"~{carbon_total} kg Carbon Dioxide equivalent avoided",
+            f"Disposal verified; {points_total} points credited for "
+            f"{obj.measured_weight_kg:.2f} kg of collected e-waste.",
             request.user,
         )
         notify(
             obj.consumer,
             f"Disposal verified: {obj.reference}",
-            f"Thank you! {points_total} points were credited to your rewards wallet and a "
+            f"Thank you! {obj.measured_weight_kg:.2f} kg of e-waste was collected. "
+            f"{points_total} points (worth "
+            f"{(Decimal(points_total) * policy.ugx_per_point).quantize(Decimal('0.01'))} UGX) "
+            "were credited to your rewards wallet and a "
             "disposal certificate was issued.",
             obj,
         )
@@ -748,14 +814,16 @@ class StatsView(APIView):
             status=CollectionRequest.Status.PROCESSED
         ).count()
         recycled_items = (
-            Item.objects.filter(requests__in=requests_qs).aggregate(
+            Item.objects.filter(
+                requests__in=requests_qs.filter(status__in=COLLECTED_STATUSES)
+            ).aggregate(
                 total=Sum("quantity")
             )["total"]
             or 0
         )
-        carbon_saved_kg = (
-            requests_qs.filter(status=CollectionRequest.Status.PROCESSED).aggregate(
-                total=Sum("carbon_kg")
+        collected_weight_kg = (
+            requests_qs.filter(status__in=COLLECTED_STATUSES).aggregate(
+                total=Sum("measured_weight_kg")
             )["total"]
             or 0
         )
@@ -780,17 +848,23 @@ class StatsView(APIView):
         rate = get_reward_policy().ugx_per_point
         rewards_paid = Decimal(legacy_credits) + Decimal(points_credited) * rate
 
-        # Aggregate request counts and carbon without joining items
+        # Aggregate request counts and collected weight without joining items
         # (a joined Sum/Count would duplicate request rows per item).
         by_town_rows = list(
-            requests_qs.values("consumer__town")
-            .annotate(requests=Count("id"), carbon_kg=Sum("carbon_kg"))
+            requests_qs.filter(status__in=COLLECTED_STATUSES)
+            .values("consumer__town")
+            .annotate(
+                requests=Count("id"),
+                collected_weight_kg=Sum("measured_weight_kg"),
+            )
             .order_by("consumer__town")
-            .values("consumer__town", "requests", "carbon_kg")
+            .values("consumer__town", "requests", "collected_weight_kg")
         )
         item_totals = {
             town: qty
-            for town, qty in Item.objects.filter(requests__in=requests_qs)
+            for town, qty in Item.objects.filter(
+                requests__in=requests_qs.filter(status__in=COLLECTED_STATUSES)
+            )
             .values("requests__consumer__town")
             .annotate(qty=Sum("quantity"))
             .values_list("requests__consumer__town", "qty")
@@ -804,7 +878,7 @@ class StatsView(APIView):
                 "by_status": by_status,
                 "processed_requests": processed_requests,
                 "recycled_items": recycled_items,
-                "carbon_saved_kg": carbon_saved_kg,
+                "collected_weight_kg": collected_weight_kg,
                 "reward_credits_ugx": str(rewards_paid.quantize(Decimal("0.01"))),
                 "points_credited": points_credited,
                 "users_by_role": dict(

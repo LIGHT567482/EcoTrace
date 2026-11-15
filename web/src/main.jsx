@@ -27,6 +27,7 @@ import RecyclerIncoming from "./pages/recycler/RecyclerIncoming";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminHomeDashboard from "./pages/admin/AdminHomeDashboard";
 import HomeDashboard from "./pages/HomeDashboard";
+import ActivityPage from "./pages/ActivityPage";
 import UsersPage from "./pages/admin/UsersPage";
 import RedemptionsPage from "./pages/admin/RedemptionsPage";
 import CategoriesPage from "./pages/admin/CategoriesPage";
@@ -56,6 +57,14 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: "/", element: <Home /> },
+      {
+        path: "/activity",
+        element: (
+          <Protected>
+            <ActivityPage />
+          </Protected>
+        ),
+      },
       { path: "/login", element: <AuthPage /> },
       { path: "/register", element: <AuthPage /> },
       { path: "/forgot-password", element: <AuthPage /> },

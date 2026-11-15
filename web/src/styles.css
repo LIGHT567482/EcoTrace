@@ -1495,6 +1495,39 @@ span.lp-logo {
   border: 0;
 }
 
+.dropoff-map-canvas {
+  width: 100%;
+  height: min(60vh, 520px);
+  min-height: 360px;
+}
+
+.route-steps {
+  max-height: 220px;
+  overflow: auto;
+  padding-left: 1.4rem;
+}
+
+.route-steps li {
+  margin-bottom: 0.45rem;
+}
+
+.station-location-picker {
+  flex-basis: 100%;
+}
+
+.station-location-map {
+  height: 320px;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.station-location-map-canvas {
+  height: 100%;
+  width: 100%;
+}
+
 .directions {
   padding: 1rem 1.1rem 1.1rem;
   border-top: 1px solid var(--line);
@@ -1544,15 +1577,15 @@ span.lp-logo {
 .map-pin {
   font: inherit;
   text-align: left;
-  cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  padding: 0.85rem 1rem;
+  padding: 0;
+  overflow: hidden;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.map-pin:hover:enabled {
+.map-pin:hover {
   border-color: var(--brand);
   background: var(--brand-soft);
 }
@@ -1563,14 +1596,55 @@ span.lp-logo {
   box-shadow: 0 0 0 1px var(--brand);
 }
 
-.map-pin:disabled {
+.map-pin-main {
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem 0.35rem;
+  border: 0;
+  background: transparent;
+}
+
+.map-pin-main:disabled,
+.map-pin-route:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.map-pin-route {
+  align-self: flex-start;
+  margin: 0 1rem 0.85rem;
 }
 
 .map-pin .sub {
   font-size: 0.82rem;
   color: var(--muted);
+}
+
+.kansanga-area-label {
+  background: rgba(18, 138, 82, 0.94);
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+.kansanga-area-label::before {
+  display: none;
+}
+
+.station-fixed-note {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
 }
 
 @media (max-width: 980px) {

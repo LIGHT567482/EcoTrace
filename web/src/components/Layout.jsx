@@ -6,6 +6,7 @@ import { useAuth } from "../auth";
 const NAV = {
   CONSUMER: [
     ["/", "Home"],
+    ["/activity", "Activity"],
     ["/items", "Log items"],
     ["/requests/new", "Request pickup"],
     ["/requests", "My requests"],
@@ -17,6 +18,7 @@ const NAV = {
   ],
   COLLECTOR: [
     ["/", "Home"],
+    ["/activity", "Activity"],
     ["/tasks", "My tasks"],
     ["/available", "Available pickups"],
     ["/dropoffs", "Drop-off points"],
@@ -27,6 +29,7 @@ const NAV = {
   ],
   RECYCLER: [
     ["/", "Home"],
+    ["/activity", "Activity"],
     ["/incoming", "Incoming shipments"],
     ["/requests", "All tracked"],
     ["/map", "Map"],
@@ -35,6 +38,7 @@ const NAV = {
   ],
   ADMIN: [
     ["/", "Home"],
+    ["/activity", "Activity"],
     ["/admin", "Reports"],
     ["/requests", "Requests"],
     ["/users", "Users"],

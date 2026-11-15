@@ -260,14 +260,14 @@ export default function AuthPage() {
             <>
               <label className="field">
                 Full name
-                <input value={form.full_name} onChange={set("full_name")} />
+                <input value={form.full_name} onChange={set("full_name")} required />
               </label>
               <label className="field">
                 Town / area
-                <input value={form.town} onChange={set("town")} />
+                <input value={form.town} onChange={set("town")} required />
               </label>
               <label className="field">
-                Address (for pickups)
+                Address (optional; required before pickup if no map location)
                 <input value={form.address} onChange={set("address")} />
               </label>
             </>

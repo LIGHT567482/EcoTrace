@@ -46,8 +46,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final byStatus = (s['by_status'] as Map<String, dynamic>? ?? {});
     final byRole = (s['users_by_role'] as Map<String, dynamic>? ?? {});
     final categories = (s['categories'] as List<dynamic>? ?? []);
-    final carbonSaved =
-        (double.tryParse('${s['carbon_saved_kg'] ?? 0}') ?? 0).toStringAsFixed(1);
+    final collectedWeight =
+        (double.tryParse('${s['collected_weight_kg'] ?? 0}') ?? 0).toStringAsFixed(2);
 
     return RefreshIndicator(
       onRefresh: load,
@@ -80,8 +80,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
             mainAxisSpacing: 10,
             children: [
               _stat('Requests', '${s['total_requests'] ?? 0}'),
-              _stat('Items recycled', '${s['recycled_items'] ?? 0}'),
-              _stat('Carbon Dioxide avoided', '$carbonSaved kg'),
+              _stat('Items collected', '${s['recycled_items'] ?? 0}'),
+              _stat('E-waste collected', '$collectedWeight kg'),
               _stat('Requests processed', '${s['processed_requests'] ?? 0}'),
               _stat('Reward credits', formatUGX(s['reward_credits_ugx'] ?? 0),
                   amber: true),

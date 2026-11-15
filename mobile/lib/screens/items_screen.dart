@@ -40,6 +40,8 @@ class _ItemsScreenState extends State<ItemsScreen> {
             (c) => Category(
               id: c.id,
               name: c.name,
+              groupBy: c.groupBy,
+              groupByOther: c.groupByOther,
               types: c.types.where((t) => t.isActive).toList(),
             ),
           )
@@ -61,7 +63,11 @@ class _ItemsScreenState extends State<ItemsScreen> {
   }
 
   Future<void> add() async {
-    if (itemType == null) return;
+    final itemQuantity = int.tryParse(quantity.text);
+    if (itemType == null || itemQuantity == null || itemQuantity < 1) {
+      setState(() => error = 'Choose an item type and enter a quantity of at least one.');
+      return;
+    }
     setState(() {
       saving = true;
       error = '';
@@ -73,7 +79,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
         method: 'POST',
         body: {
           'item_type': itemType!.id,
-          'quantity': int.tryParse(quantity.text) ?? 1,
+          'quantity': itemQuantity,
           'condition': condition,
           'notes': notes.text,
         },
@@ -146,7 +152,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
               children: [
                 DropdownButtonFormField<Category>(
                   initialValue: category,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(
+                    labelText: 'Category · grouped by ${category?.groupBy == 'OTHER' ? category?.groupByOther : category?.groupBy.toLowerCase()}',
+                  ),
                   items: categories
                       .map(
                         (c) => DropdownMenuItem(value: c, child: Text(c.name)),

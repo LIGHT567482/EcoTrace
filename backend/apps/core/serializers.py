@@ -34,8 +34,8 @@ class AdminUserSerializer(UserSerializer):
 class RegisterSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=20)
     password = serializers.CharField(write_only=True)
-    full_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
-    town = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    full_name = serializers.CharField(max_length=150, required=True)
+    town = serializers.CharField(max_length=120, required=True)
     address = serializers.CharField(max_length=255, required=False, allow_blank=True)
 
     def validate_phone(self, value):
@@ -54,8 +54,8 @@ class RegisterSerializer(serializers.Serializer):
         user = User.objects.create_user(
             phone=validated_data["phone"],
             password=validated_data["password"],
-            full_name=validated_data.get("full_name", ""),
-            town=validated_data.get("town") or "Kansanga",
+            full_name=validated_data["full_name"],
+            town=validated_data["town"],
             address=validated_data.get("address", ""),
             role=User.Role.CONSUMER,
         )

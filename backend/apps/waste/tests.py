@@ -38,8 +38,6 @@ class EcoTraceFlowTests(TestCase):
             category=self.category,
             name="Smartphone",
             points_per_item=3000,
-            reward_ugx=3000,
-            carbon_factor_kg=21.0,
         )
 
     def login(self, user):
@@ -52,6 +50,7 @@ class EcoTraceFlowTests(TestCase):
                 "phone": "+256700999888",
                 "password": "StrongPass123!",
                 "full_name": "New User",
+                "town": "Kansanga",
             },
             format="json",
         )
@@ -63,6 +62,16 @@ class EcoTraceFlowTests(TestCase):
             format="json",
         )
         self.assertEqual(resp.status_code, 200, resp.content)
+
+    def test_registration_requires_name_and_town(self):
+        response = self.client.post(
+            "/api/auth/register/",
+            {"phone": "+256700999887", "password": "StrongPass123!"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("full_name", response.data)
+        self.assertIn("town", response.data)
 
     def test_pickup_request_accepts_map_location_without_address(self):
         self.login(self.consumer)
@@ -120,10 +129,9 @@ class EcoTraceFlowTests(TestCase):
                 request_id=req_id,
             ).exists()
         )
-        # Proposal FR4: carbon-offset estimate is shown as soon as items are logged.
-        self.assertIn("carbon_kg", resp.data)
-        self.assertEqual(float(resp.data["carbon_kg"]), 42.0)
-        self.assertIn("carbon_kg", resp.data["items"][0])
+        self.assertIsNone(resp.data["measured_weight_kg"])
+        self.assertNotIn("carbon_kg", resp.data)
+        self.assertNotIn("carbon_kg", resp.data["items"][0])
         self.assertIn("hazardous", resp.data["items"][0])
         self.assertIn("hazardous_count", resp.data)
 
@@ -131,6 +139,28 @@ class EcoTraceFlowTests(TestCase):
         resp = self.client.post(f"/api/requests/{req_id}/claim/")
         self.assertEqual(resp.status_code, 200, resp.content)
         self.assertEqual(resp.data["status"], "ASSIGNED")
+        for invalid_weight in ({}, {"measured_weight_kg": "0"}):
+            invalid = self.client.post(
+                f"/api/requests/{req_id}/measure/",
+                invalid_weight,
+                format="json",
+            )
+            self.assertEqual(invalid.status_code, 400)
+        self.login(self.consumer)
+        notifications = self.client.get("/api/auth/notifications/")
+        self.assertFalse(any(
+            item["title"].startswith("Pickup verification code:")
+            for item in notifications.data["results"]
+        ))
+        self.login(self.collector)
+        resp = self.client.post(
+            f"/api/requests/{req_id}/measure/",
+            {"measured_weight_kg": "2.50"},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 200, resp.content)
+        self.assertEqual(str(resp.data["measured_weight_kg"]), "2.50")
+        self.assertTrue(resp.data["pickup_confirmation_sent"])
         self.login(self.consumer)
         notifications = self.client.get("/api/auth/notifications/")
         code_notice = next(
@@ -138,6 +168,7 @@ class EcoTraceFlowTests(TestCase):
             for item in notifications.data["results"]
             if item["title"].startswith("Pickup verification code:")
         )
+        self.assertIn("2.50 kg", code_notice["body"])
         verification_code = re.search(r"\d{8}", code_notice["body"]).group()
         self.login(self.collector)
         resp = self.client.post(
@@ -176,9 +207,9 @@ class EcoTraceFlowTests(TestCase):
         self.assertTrue(resp.data["reward_credited"])
         self.assertIn("certificate", resp.data)
         self.assertIsNotNone(resp.data.get("certificate"))
-        # Verified disposal snapshots the carbon estimate onto request + certificate.
-        self.assertEqual(float(resp.data["carbon_kg"]), 42.0)
-        self.assertEqual(float(resp.data["certificate"]["carbon_kg"]), 42.0)
+        self.assertEqual(float(resp.data["measured_weight_kg"]), 2.5)
+        self.assertEqual(float(resp.data["certificate"]["measured_weight_kg"]), 2.5)
+        self.assertEqual(resp.data["reward_ugx"], "3000.00")
 
         self.login(self.consumer)
         notifications = self.client.get("/api/auth/notifications/")
@@ -196,7 +227,7 @@ class EcoTraceFlowTests(TestCase):
 
         req = CollectionRequest.objects.get(pk=req_id)
         self.assertTrue(Certificate.objects.filter(request=req).exists())
-        self.assertEqual(req.events.count(), 6)
+        self.assertEqual(req.events.count(), 7)
 
         self.login(self.recycler)
         resp = self.client.post(
@@ -208,25 +239,76 @@ class EcoTraceFlowTests(TestCase):
         wallet.refresh_from_db()
         self.assertEqual(wallet.points_balance, 3000)
 
-        # Reports must count the request and its carbon exactly once,
-        # even though the request has multiple items (join de-duplication).
+        # Reports must count the measured weight once, even with multiple items.
         self.login(self.admin)
         resp = self.client.get("/api/reports/summary/")
-        self.assertEqual(float(resp.data["carbon_saved_kg"]), 42.0)
+        self.assertEqual(float(resp.data["collected_weight_kg"]), 2.5)
         kansanga = [r for r in resp.data["by_town"] if r["consumer__town"] == "Kansanga"]
         self.assertEqual(kansanga[0]["requests"], 1)
-        self.assertEqual(float(kansanga[0]["carbon_kg"]), 42.0)
+        self.assertEqual(float(kansanga[0]["collected_weight_kg"]), 2.5)
 
     def test_admin_can_create_categories_without_providing_slug(self):
         self.login(self.admin)
         response = self.client.post(
             "/api/categories/",
-            {"name": "Small Appliances"},
+            {"name": "Small Appliances", "group_by": "BRAND"},
             format="json",
         )
 
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(response.data["slug"], "small-appliances")
+        self.assertEqual(response.data["group_by"], "BRAND")
+
+    def test_other_category_group_requires_description(self):
+        self.login(self.admin)
+        response = self.client.post(
+            "/api/categories/",
+            {"name": "Custom grouping", "group_by": "OTHER"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        response = self.client.post(
+            "/api/categories/",
+            {
+                "name": "Custom grouping",
+                "group_by": "OTHER",
+                "group_by_other": "Collection source",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+
+    def test_item_type_quantity_and_condition_are_required(self):
+        self.login(self.consumer)
+        response = self.client.post(
+            "/api/items/",
+            {"item_type": self.item_type.id},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_dropoff_request_requires_a_dropoff_point(self):
+        self.login(self.consumer)
+        item = Item.objects.create(
+            consumer=self.consumer, item_type=self.item_type, quantity=1
+        )
+        response = self.client.post(
+            "/api/requests/",
+            {"request_type": "DROPOFF", "item_ids": [item.id]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        point = DropOffPoint.objects.create(name="Main depot", address="Kansanga")
+        response = self.client.post(
+            "/api/requests/",
+            {
+                "request_type": "DROPOFF",
+                "item_ids": [item.id],
+                "dropoff_point": point.id,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
 
     def test_consumer_cannot_process(self):
         self.login(self.consumer)
@@ -235,7 +317,7 @@ class EcoTraceFlowTests(TestCase):
         )
         resp = self.client.post(
             "/api/requests/",
-            {"request_type": "DROPOFF", "item_ids": [item.id]},
+            {"request_type": "PICKUP", "item_ids": [item.id], "pickup_address": "X"},
             format="json",
         )
         req_id = resp.data["id"]
@@ -289,25 +371,24 @@ class EcoTraceFlowTests(TestCase):
         self.assertEqual(resp.status_code, 200, resp.content)
         self.assertIn("total_requests", resp.data)
         self.assertIn("processed_requests", resp.data)
-        # Proposal FR11: reports include estimated carbon savings and town volumes.
-        self.assertIn("carbon_saved_kg", resp.data)
+        self.assertIn("collected_weight_kg", resp.data)
         self.assertIn("by_town", resp.data)
 
-    def test_item_types_expose_carbon_and_hazard_flags(self):
+    def test_item_types_expose_reward_points_and_hazard_flags(self):
         self.login(self.consumer)
         resp = self.client.get("/api/categories/")
         self.assertEqual(resp.status_code, 200, resp.content)
         categories = resp.data.get("results", resp.data)
         item_type = categories[0]["types"][0]
-        self.assertIn("carbon_factor_kg", item_type)
+        self.assertIn("points_per_item", item_type)
+        self.assertNotIn("carbon_factor_kg", item_type)
         self.assertIn("hazardous", item_type)
 
     def test_hazardous_items_are_flagged(self):
         battery_type = ItemType.objects.create(
             category=self.category,
             name="Phone battery",
-            reward_ugx=500,
-            carbon_factor_kg=1.5,
+            points_per_item=500,
             hazardous=True,
         )
         battery = Item.objects.create(
@@ -417,6 +498,7 @@ class EcoTraceFlowTests(TestCase):
             consumer=self.consumer,
             request_type=CollectionRequest.Type.DROPOFF,
             status=CollectionRequest.Status.RECEIVED,
+            measured_weight_kg="1.50",
         )
         collection.items.set([item])
         self.login(self.recycler)
@@ -474,6 +556,160 @@ class EcoTraceFlowTests(TestCase):
                 title="Full drop-off point: collection needed",
             ).exists()
         )
+
+    def test_admin_can_create_dropoff_with_coordinates(self):
+        payload = {
+            "name": "Kansanga recycling station",
+            "address": "Plot 8, Main Road",
+            "town": "Kansanga",
+            "latitude": 0.2872,
+            "longitude": 32.6078,
+            "phone": "+256700123456",
+            "opening_hours": "Mon-Fri 8am-5pm",
+        }
+        self.login(self.admin)
+        response = self.client.post(
+            "/api/dropoff-points/", payload, format="json"
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.data["town"], "Kansanga")
+        self.assertEqual(response.data["latitude"], payload["latitude"])
+        self.assertEqual(response.data["longitude"], payload["longitude"])
+
+    def test_admin_cannot_create_dropoff_outside_kansanga_radius(self):
+        self.login(self.admin)
+        response = self.client.post(
+            "/api/dropoff-points/",
+            {
+                "name": "Outside station",
+                "address": "Airport Road",
+                "town": "Kansanga",
+                "latitude": 0.0512,
+                "longitude": 32.4637,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("latitude", response.data)
+
+    def test_admin_cannot_create_dropoff_at_downtown_kampala(self):
+        self.login(self.admin)
+        response = self.client.post(
+            "/api/dropoff-points/",
+            {
+                "name": "Downtown station",
+                "address": "Kampala Road",
+                "town": "Kansanga",
+                "latitude": 0.3236,
+                "longitude": 32.5866,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("latitude", response.data)
+
+    def test_admin_cannot_create_dropoff_for_another_town(self):
+        self.login(self.admin)
+        response = self.client.post(
+            "/api/dropoff-points/",
+            {
+                "name": "Non-Kansanga station",
+                "address": "Main Road",
+                "town": "Entebbe",
+                "latitude": 0.2872,
+                "longitude": 32.6078,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("town", response.data)
+
+    def test_non_admin_cannot_create_dropoff_and_public_list_shows_all_towns(self):
+        self.login(self.consumer)
+        forbidden = self.client.post(
+            "/api/dropoff-points/",
+            {
+                "name": "Unauthorized station",
+                "address": "Main Road",
+                "town": "Entebbe",
+                "latitude": 0.0512,
+                "longitude": 32.4637,
+            },
+            format="json",
+        )
+        self.assertEqual(forbidden.status_code, 403)
+
+        DropOffPoint.objects.create(
+            name="Kansanga station",
+            address="Main Road",
+            town="Kansanga",
+            latitude=0.2806,
+            longitude=32.6018,
+        )
+        DropOffPoint.objects.create(
+            name="Entebbe station",
+            address="Airport Road",
+            town="Entebbe",
+            latitude=0.0512,
+            longitude=32.4637,
+        )
+        DropOffPoint.objects.create(
+            name="Inactive station",
+            address="Closed Road",
+            town="Entebbe",
+            latitude=0.0512,
+            longitude=32.4637,
+            is_active=False,
+        )
+        response = self.client.get("/api/dropoff-points/")
+        self.assertEqual(response.status_code, 200, response.content)
+        visible_points = response.data.get("results", response.data)
+        self.assertEqual(
+            {point["town"] for point in visible_points}, {"Kansanga", "Entebbe"}
+        )
+        self.assertNotIn("Inactive station", {point["name"] for point in visible_points})
+
+    def test_dropoff_coordinates_must_be_valid_for_map(self):
+        self.login(self.admin)
+        response = self.client.post(
+            "/api/dropoff-points/",
+            {
+                "name": "Out of range station",
+                "address": "Main Road",
+                "town": "Entebbe",
+                "latitude": 95,
+                "longitude": 32.4637,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("latitude", response.data)
+
+    def test_admin_can_delete_out_of_service_dropoff(self):
+        point = DropOffPoint.objects.create(
+            name="Retired bay",
+            address="Old Road",
+            town="Kansanga",
+            latitude=0.2872,
+            longitude=32.6078,
+        )
+        self.login(self.admin)
+        response = self.client.delete(f"/api/dropoff-points/{point.id}/")
+        self.assertEqual(response.status_code, 204, response.content)
+        self.assertFalse(DropOffPoint.objects.filter(pk=point.id).exists())
+
+    def test_non_admin_cannot_delete_dropoff(self):
+        point = DropOffPoint.objects.create(
+            name="Protected bay",
+            address="Old Road",
+            town="Kansanga",
+            latitude=0.2872,
+            longitude=32.6078,
+        )
+        self.login(self.collector)
+        response = self.client.delete(f"/api/dropoff-points/{point.id}/")
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(DropOffPoint.objects.filter(pk=point.id).exists())
 
 
 class DemoDataCommandTests(TestCase):

@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, formatDate, formatUGX } from "../api";
+import { api, formatUGX } from "../api";
 import { useAuth } from "../auth";
 import { DashboardMetricGrid } from "../components/DashboardMetricGrid";
-import { HomeAnalytics } from "../components/HomeAnalytics";
-import { getLastSevenDays, statusCounts } from "../utils/homeAnalytics";
+import DropOffPointsSection from "../components/DropOffPointsSection";
 
 const ACTIVE_STATUSES = new Set([
   "PENDING",
@@ -12,6 +11,13 @@ const ACTIVE_STATUSES = new Set([
   "COLLECTED",
   "IN_TRANSIT",
   "RECEIVED",
+]);
+const COLLECTED_STATUSES = new Set([
+  "COLLECTED",
+  "IN_TRANSIT",
+  "RECEIVED",
+  "PROCESSED",
+  "REJECTED",
 ]);
 
 function sum(values) {
@@ -41,108 +47,6 @@ async function getAllPages(path) {
       ...remainingPages.flatMap((page) => page.results || []),
     ],
   };
-}
-
-function StatusSummary({ requests }) {
-  const statuses = [
-    "PENDING",
-    "ASSIGNED",
-    "COLLECTED",
-    "IN_TRANSIT",
-    "RECEIVED",
-    "PROCESSED",
-    "REJECTED",
-    "CANCELLED",
-  ];
-  const counts = statuses.map((status) => [
-    status,
-    requests.filter((request) => request.status === status).length,
-  ]);
-  const max = Math.max(1, ...counts.map(([, count]) => count));
-
-  return (
-    <div className="card">
-      <h3>Request status</h3>
-      <div className="home-status-list">
-        {counts.map(([status, count]) => (
-          <div className="home-status-row" key={status}>
-            <span className={`status ${status}`}>{status}</span>
-            <div
-              className="home-status-track"
-              role="progressbar"
-              aria-label={`${status} requests`}
-              aria-valuemin={0}
-              aria-valuemax={max}
-              aria-valuenow={count}
-            >
-              <span
-                className={`home-status-fill ${status}`}
-                style={{ width: `${(count / max) * 100}%` }}
-              />
-            </div>
-            <strong>{count}</strong>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function RecentRequests({ requests }) {
-  const recent = [...requests]
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    .slice(0, 5);
-
-  return (
-    <div className="card">
-      <div className="page-head">
-        <div>
-          <h3>Recent activity</h3>
-          <p>Latest requests and shipment updates.</p>
-        </div>
-        <Link className="btn ghost small" to="/requests">
-          View all
-        </Link>
-      </div>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Reference</th>
-              <th>Status</th>
-              <th>Items</th>
-              <th>Created</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {recent.map((request) => (
-              <tr key={request.id}>
-                <td><strong>{request.reference}</strong></td>
-                <td>
-                  <span className={`status ${request.status}`}>
-                    {request.status_label}
-                  </span>
-                </td>
-                <td>{request.item_count}</td>
-                <td>{formatDate(request.created_at)}</td>
-                <td>
-                  <Link className="btn ghost small" to={`/requests/${request.id}`}>
-                    Open
-                  </Link>
-                </td>
-              </tr>
-            ))}
-            {!recent.length && (
-              <tr>
-                <td colSpan={5} className="empty">No requests yet.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
 }
 
 export default function HomeDashboard() {
@@ -207,10 +111,6 @@ export default function HomeDashboard() {
   let description;
   let metrics;
   let actions;
-  let chartStatuses;
-  let chartActivity;
-  let chartActivityTitle;
-
   if (user.role === "CONSUMER") {
     const items = dashboard[1].results || dashboard[1];
     const wallet = dashboard[2].wallet || { balance: 0 };
@@ -225,19 +125,19 @@ export default function HomeDashboard() {
       { label: "Verified disposals", value: processed.length },
       { label: "E-waste logged", value: sum(items.map((item) => item.quantity)), detail: "items" },
       {
-        label: "Carbon Dioxide avoided",
-        value: `${sum(processed.map((request) => request.carbon_kg)).toFixed(1)} kg`,
+        label: "E-waste collected",
+        value: `${sum(requests.filter((request) => COLLECTED_STATUSES.has(request.status)).map((request) => request.measured_weight_kg)).toFixed(2)} kg`,
       },
-      { label: "Wallet balance", value: formatUGX(wallet.balance) },
+      {
+        label: "Wallet balance",
+        value: formatUGX(wallet.ugx_balance ?? wallet.balance),
+      },
     ];
     actions = [
       ["/items", "Log e-waste"],
       ["/requests/new", "Request a pickup"],
       ["/wallet", "Open wallet"],
     ];
-    chartStatuses = statusCounts(requests);
-    chartActivity = getLastSevenDays(items, "created_at", (item) => item.quantity);
-    chartActivityTitle = "E-waste logged over the last 7 days";
   } else if (user.role === "COLLECTOR") {
     const available = dashboard[1];
     const inProgress = requests.filter((request) =>
@@ -251,47 +151,37 @@ export default function HomeDashboard() {
       { label: "In progress", value: inProgress.length },
       { label: "Available pickups", value: available.count },
       { label: "Items in assigned requests", value: sum(requests.map((request) => request.item_count)) },
+      {
+        label: "E-waste collected",
+        value: `${sum(requests.filter((request) => COLLECTED_STATUSES.has(request.status)).map((request) => request.measured_weight_kg)).toFixed(2)} kg`,
+      },
       { label: "Completed collections", value: requests.filter((request) => ["RECEIVED", "PROCESSED"].includes(request.status)).length },
     ];
     actions = [
       ["/tasks", "View my tasks"],
       ["/available", "Browse pickups"],
     ];
-    chartStatuses = statusCounts(requests, [
-      {
-        label: "AVAILABLE",
-        value: available.count,
-        color: "#8b6bc1",
-      },
-    ]);
-    chartActivity = getLastSevenDays(requests);
-    chartActivityTitle = "Assigned requests over the last 7 days";
   } else {
     const byStatus = (status) => requests.filter((request) => request.status === status);
     const received = byStatus("RECEIVED");
     const handled = [...received, ...processed];
     title = `Recycler home${user.full_name ? `, ${user.full_name}` : ""}`;
-    description = "Incoming shipments, processing workload, and verified impact.";
+    description = "Incoming shipments, processing workload, and measured collections.";
     metrics = [
       { label: "Incoming shipments", value: byStatus("IN_TRANSIT").length },
       { label: "Awaiting processing", value: received.length },
       { label: "Processed requests", value: processed.length },
       { label: "Units received", value: sum(handled.map((request) => request.processing?.items_received)) },
       { label: "Units processed", value: sum(processed.map((request) => request.processing?.items_received)) },
-      { label: "Carbon Dioxide avoided", value: `${sum(processed.map((request) => request.carbon_kg)).toFixed(1)} kg` },
+      {
+        label: "E-waste collected",
+        value: `${sum(requests.filter((request) => COLLECTED_STATUSES.has(request.status)).map((request) => request.measured_weight_kg)).toFixed(2)} kg`,
+      },
     ];
     actions = [
       ["/incoming", "Review incoming shipments"],
       ["/requests", "View tracked requests"],
     ];
-    chartStatuses = statusCounts(requests);
-    chartActivity = getLastSevenDays(
-      requests.filter((request) =>
-        ["RECEIVED", "PROCESSED"].includes(request.status),
-      ),
-      "updated_at",
-    );
-    chartActivityTitle = "Shipments handled over the last 7 days";
   }
 
   return (
@@ -305,18 +195,22 @@ export default function HomeDashboard() {
           {actions.map(([to, label]) => (
             <Link className="btn" key={to} to={to}>{label}</Link>
           ))}
+          <Link className="btn ghost" to="/activity">View activity</Link>
         </div>
       </div>
       <DashboardMetricGrid metrics={metrics} />
-      <HomeAnalytics
-        statusData={chartStatuses}
-        activityData={chartActivity}
-        activityTitle={chartActivityTitle}
+      <DropOffPointsSection
+        title="Drop-off points near you"
+        description="Browse certified stations and open their positions on the map."
       />
-      <div className="grid cols-2 mt home-analytics">
-        <StatusSummary requests={requests} />
-        <RecentRequests requests={requests} />
-      </div>
+      <section className="card mt">
+        <h2>Overview</h2>
+        <p className="sub">
+          This is your at-a-glance summary. Open Activity for request timelines,
+          recent updates, and detailed status breakdowns.
+        </p>
+        <Link className="btn ghost" to="/requests">Open collection requests</Link>
+      </section>
     </div>
   );
 }

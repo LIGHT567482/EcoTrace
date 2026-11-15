@@ -345,7 +345,7 @@ class PurgeSeedDataTests(TestCase):
         )
         self.category = Category.objects.create(name="Phones", slug="phones")
         self.item_type = ItemType.objects.create(
-            category=self.category, name="Smartphone"
+            category=self.category, name="Smartphone", points_per_item=1000
         )
         self.item = Item.objects.create(
             consumer=self.consumer, item_type=self.item_type

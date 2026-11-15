@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
 /// Approximate centre of Kansanga, used when no explicit origin is given.
-const double kKansangaCentreLat = 0.3236;
-const double kKansangaCentreLng = 32.5866;
+const double kKansangaCentreLat = 0.2872;
+const double kKansangaCentreLng = 32.6078;
+const double kKansangaRadiusKm = 2.5;
 
 const double _earthKm = 6371;
 
@@ -22,6 +23,18 @@ double haversineKm({
           math.sin(dLng / 2);
   return 2 * _earthKm * math.asin(math.sqrt(s));
 }
+
+bool isWithinKansanga({
+  required double latitude,
+  required double longitude,
+}) =>
+    haversineKm(
+      startLat: kKansangaCentreLat,
+      startLng: kKansangaCentreLng,
+      endLat: latitude,
+      endLng: longitude,
+    ) <=
+    kKansangaRadiusKm;
 
 double bearingDeg({
   required double startLat,

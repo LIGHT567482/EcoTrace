@@ -10,6 +10,7 @@ import 'admin/redemptions_screen.dart';
 import 'admin/reports_screen.dart';
 import 'admin/users_screen.dart';
 import 'change_password_screen.dart';
+import 'collector_home_screen.dart';
 import 'dropoffs_screen.dart';
 import 'home_placeholder.dart';
 import 'items_screen.dart';
@@ -394,27 +395,10 @@ class _HomeShellState extends State<HomeShell> {
           _Tab(
             'Home',
             const Icon(Icons.home_outlined),
-            RequestsListScreen(
-              scope: 'mine',
-              placeholder: HomePlaceholder(
-                title: 'Welcome to EcoTrace',
-                subtitle:
-                    'Claim nearby pickup jobs, confirm the hand-off with the '
-                    'consumer’s one-time code, and deliver them to a '
-                    'certified facility.',
-                actions: [
-                  PlaceholderAction(
-                    label: 'Browse available',
-                    icon: Icons.search,
-                    onTap: () => setState(() => index = 1),
-                  ),
-                  PlaceholderAction(
-                    label: 'Map',
-                    icon: Icons.map_outlined,
-                    onTap: () => setState(() => index = 4),
-                  ),
-                ],
-              ),
+            CollectorHomeScreen(
+              onBrowseAvailable: () => setState(() => index = 1),
+              onOpenActivity: () => setState(() => index = 2),
+              onOpenMap: () => setState(() => index = 4),
             ),
           ),
           _Tab(
@@ -456,7 +440,7 @@ class _HomeShellState extends State<HomeShell> {
                   PlaceholderAction(
                     label: 'Map',
                     icon: Icons.map_outlined,
-                    onTap: () => setState(() => index = 2),
+                    onTap: () => setState(() => index = 3),
                   ),
                 ],
               ),
@@ -466,6 +450,11 @@ class _HomeShellState extends State<HomeShell> {
             'All tracked',
             const Icon(Icons.recycling_outlined),
             const RequestsListScreen(scope: 'all'),
+          ),
+          _Tab(
+            'Drop-offs',
+            const Icon(Icons.place_outlined),
+            const DropOffsScreen(),
           ),
           _Tab('Map', const Icon(Icons.map_outlined), const MapScreen()),
         ];
@@ -482,6 +471,11 @@ class _HomeShellState extends State<HomeShell> {
             'Payouts',
             const Icon(Icons.payments_outlined),
             const RedemptionsScreen(),
+          ),
+          _Tab(
+            'Drop-offs',
+            const Icon(Icons.place_outlined),
+            const DropOffsScreen(),
           ),
           _Tab('Map', const Icon(Icons.map_outlined), const MapScreen()),
         ];

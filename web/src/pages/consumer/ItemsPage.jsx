@@ -106,6 +106,7 @@ export default function ItemsPage() {
               Category
               <select
                 value={form.category}
+                required
                 onChange={(e) => {
                   const cat = categories.find((c) => String(c.id) === e.target.value);
                   setForm({
@@ -117,7 +118,7 @@ export default function ItemsPage() {
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {c.name} · by {c.group_by === "OTHER" ? c.group_by_other : c.group_by?.toLowerCase()}
                   </option>
                 ))}
               </select>
@@ -126,6 +127,7 @@ export default function ItemsPage() {
               Type
               <select
                 value={form.item_type}
+                required
                 onChange={(e) => setForm({ ...form, item_type: e.target.value })}
               >
                 {(selectedCategory?.types || []).map((t) => (
@@ -150,6 +152,7 @@ export default function ItemsPage() {
                 Condition
                 <select
                   value={form.condition}
+                  required
                   onChange={(e) => setForm({ ...form, condition: e.target.value })}
                 >
                   <option value="WORKING">Working</option>

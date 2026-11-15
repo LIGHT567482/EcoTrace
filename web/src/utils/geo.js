@@ -1,5 +1,6 @@
 // Pure geo helpers for the in-app map - shared by MapPage and Landing.
-export const KANSANGA = { lat: 0.3236, lng: 32.5866 };
+export const KANSANGA = { lat: 0.2872, lng: 32.6078 };
+export const KANSANGA_RADIUS_KM = 2.5;
 
 const EARTH_KM = 6371;
 
@@ -11,6 +12,10 @@ export function haversineKm(a, b) {
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * EARTH_KM * Math.asin(Math.sqrt(s));
+}
+
+export function isWithinKansanga(point) {
+  return haversineKm(KANSANGA, point) <= KANSANGA_RADIUS_KM;
 }
 
 export function bearingDeg(a, b) {

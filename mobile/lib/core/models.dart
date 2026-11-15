@@ -1,13 +1,23 @@
 class Category {
   final int id;
   final String name;
+  final String groupBy;
+  final String groupByOther;
   final List<ItemType> types;
 
-  const Category({required this.id, required this.name, required this.types});
+  const Category({
+    required this.id,
+    required this.name,
+    required this.groupBy,
+    required this.groupByOther,
+    required this.types,
+  });
 
   factory Category.fromJson(Map<String, dynamic> json) => Category(
     id: json['id'] as int? ?? 0,
     name: json['name'] as String? ?? '',
+    groupBy: json['group_by'] as String? ?? 'TYPE',
+    groupByOther: json['group_by_other'] as String? ?? '',
     types: (json['types'] as List<dynamic>? ?? [])
         .map((e) => ItemType.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -19,8 +29,6 @@ class ItemType {
   final int categoryId;
   final String name;
   final int pointsPerItem;
-  final double rewardUgx;
-  final double carbonFactorKg;
   final bool hazardous;
   final bool isActive;
 
@@ -28,9 +36,7 @@ class ItemType {
     required this.id,
     required this.categoryId,
     required this.name,
-    this.pointsPerItem = 1000,
-    required this.rewardUgx,
-    this.carbonFactorKg = 1.0,
+    required this.pointsPerItem,
     this.hazardous = false,
     required this.isActive,
   });
@@ -40,8 +46,6 @@ class ItemType {
     categoryId: json['category'] as int? ?? 0,
     name: json['name'] as String? ?? '',
     pointsPerItem: json['points_per_item'] as int? ?? 1000,
-    rewardUgx: double.tryParse('${json['reward_ugx']}') ?? 0,
-    carbonFactorKg: double.tryParse('${json['carbon_factor_kg'] ?? 1}') ?? 1,
     hazardous: json['hazardous'] as bool? ?? false,
     isActive: json['is_active'] as bool? ?? true,
   );
@@ -55,9 +59,7 @@ class EwasteItem {
   final int quantity;
   final String condition;
   final String notes;
-  final String rewardUgx;
   final int points;
-  final double carbonKg;
   final bool hazardous;
 
   const EwasteItem({
@@ -68,9 +70,7 @@ class EwasteItem {
     required this.quantity,
     required this.condition,
     required this.notes,
-    required this.rewardUgx,
     this.points = 0,
-    this.carbonKg = 0,
     this.hazardous = false,
   });
 
@@ -82,9 +82,7 @@ class EwasteItem {
     quantity: json['quantity'] as int? ?? 1,
     condition: json['condition'] as String? ?? 'BROKEN',
     notes: json['notes'] as String? ?? '',
-    rewardUgx: '${json['reward_ugx'] ?? 0}',
     points: json['points'] as int? ?? 0,
-    carbonKg: double.tryParse('${json['carbon_kg'] ?? 0}') ?? 0,
     hazardous: json['hazardous'] as bool? ?? false,
   );
 }
@@ -98,6 +96,7 @@ class DropOffPoint {
   final String openingHours;
   final double? latitude;
   final double? longitude;
+  final bool isActive;
 
   const DropOffPoint({
     required this.id,
@@ -108,6 +107,7 @@ class DropOffPoint {
     required this.openingHours,
     this.latitude,
     this.longitude,
+    this.isActive = true,
   });
 
   factory DropOffPoint.fromJson(Map<String, dynamic> json) => DropOffPoint(
@@ -119,6 +119,7 @@ class DropOffPoint {
     openingHours: json['opening_hours'] as String? ?? '',
     latitude: (json['latitude'] as num?)?.toDouble(),
     longitude: (json['longitude'] as num?)?.toDouble(),
+    isActive: json['is_active'] as bool? ?? true,
   );
 }
 
@@ -152,18 +153,18 @@ class RequestEvent {
 class Certificate {
   final String code;
   final String summary;
-  final double carbonKg;
+  final double? measuredWeightKg;
 
   const Certificate({
     required this.code,
     required this.summary,
-    this.carbonKg = 0,
+    this.measuredWeightKg,
   });
 
   factory Certificate.fromJson(Map<String, dynamic> json) => Certificate(
     code: json['code'] as String? ?? '',
     summary: json['summary'] as String? ?? '',
-    carbonKg: double.tryParse('${json['carbon_kg'] ?? 0}') ?? 0,
+    measuredWeightKg: (json['measured_weight_kg'] as num?)?.toDouble(),
   );
 }
 
@@ -189,10 +190,11 @@ class CollectionRequest {
   final List<RequestEvent> events;
   final Certificate? certificate;
   final String createdAt;
-  final double carbonKg;
+  final double? measuredWeightKg;
   final int hazardousCount;
   final int pointsEarned;
   final bool pickupConfirmed;
+  final bool pickupConfirmationSent;
   final String? pickupConfirmedAt;
 
   const CollectionRequest({
@@ -217,10 +219,11 @@ class CollectionRequest {
     required this.events,
     this.certificate,
     required this.createdAt,
-    this.carbonKg = 0,
+    this.measuredWeightKg,
     this.hazardousCount = 0,
     this.pointsEarned = 0,
     this.pickupConfirmed = false,
+    this.pickupConfirmationSent = false,
     this.pickupConfirmedAt,
   });
 
@@ -267,10 +270,12 @@ class CollectionRequest {
           ? null
           : Certificate.fromJson(json['certificate'] as Map<String, dynamic>),
       createdAt: json['created_at'] as String? ?? '',
-      carbonKg: double.tryParse('${json['carbon_kg'] ?? 0}') ?? 0,
+      measuredWeightKg: (json['measured_weight_kg'] as num?)?.toDouble(),
       hazardousCount: json['hazardous_count'] as int? ?? 0,
       pointsEarned: json['points_earned'] as int? ?? 0,
       pickupConfirmed: json['pickup_confirmed'] as bool? ?? false,
+      pickupConfirmationSent:
+          json['pickup_confirmation_sent'] as bool? ?? false,
       pickupConfirmedAt: json['pickup_confirmed_at'] as String?,
     );
   }

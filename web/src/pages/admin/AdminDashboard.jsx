@@ -91,7 +91,7 @@ export default function AdminDashboard() {
           <div className="stat">{summary.total_requests}</div>
         </div>
         <div className="card">
-          <h3>Items recycled</h3>
+          <h3>Items collected</h3>
           <div className="stat">{summary.recycled_items}</div>
         </div>
         <div className="card">
@@ -99,9 +99,9 @@ export default function AdminDashboard() {
           <div className="stat">{summary.processed_requests}</div>
         </div>
         <div className="card">
-          <h3>Carbon Dioxide avoided</h3>
+          <h3>E-waste collected</h3>
           <div className="stat">
-            {Number(summary.carbon_saved_kg ?? 0).toFixed(1)} kg
+            {Number(summary.collected_weight_kg ?? 0).toFixed(2)} kg
           </div>
         </div>
         <div className="card">
@@ -168,7 +168,7 @@ export default function AdminDashboard() {
                 <th>Town</th>
                 <th>Requests</th>
                 <th>Units</th>
-                <th>Carbon Dioxide avoided</th>
+                <th>E-waste collected</th>
               </tr>
             </thead>
             <tbody>
@@ -177,7 +177,7 @@ export default function AdminDashboard() {
                   <td>{t.consumer__town || "-"}</td>
                   <td>{t.requests}</td>
                   <td>{t.items ?? 0}</td>
-                  <td>{Number(t.carbon_kg ?? 0).toFixed(1)} kg</td>
+                  <td>{Number(t.collected_weight_kg ?? 0).toFixed(2)} kg</td>
                 </tr>
               ))}
               {!(summary.by_town || []).length && (

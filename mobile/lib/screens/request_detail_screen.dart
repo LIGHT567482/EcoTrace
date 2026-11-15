@@ -20,6 +20,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
   String error = '';
   String note = '';
   String verificationCode = '';
+  String measuredWeight = '';
   bool busy = false;
 
   @override
@@ -242,11 +243,16 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                               user.id == r.consumerId &&
                               r.requestType == 'PICKUP' &&
                               r.status == 'ASSIGNED')
-                            const Padding(
-                              padding: EdgeInsets.only(top: 6),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
                               child: Text(
-                                'Your one-time pickup code is in Notifications. Share it with the collector at handoff.',
-                                style: TextStyle(color: kMuted, fontSize: 13),
+                                r.measuredWeightKg == null
+                                    ? 'The collector will send a confirmation code and measured weight to your Notifications after weighing your e-waste.'
+                                    : '${r.measuredWeightKg!.toStringAsFixed(2)} kg was measured. Share the one-time code in Notifications with the collector.',
+                                style: const TextStyle(
+                                  color: kMuted,
+                                  fontSize: 13,
+                                ),
                               ),
                             ),
                           if (r.pickupAddress.isNotEmpty)
@@ -260,7 +266,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                               style: const TextStyle(color: kMuted),
                             ),
                           Text(
-                            'Estimated Carbon Dioxide avoided: ~${r.carbonKg.toStringAsFixed(1)} kg',
+                            'E-waste collected: ${r.measuredWeightKg == null ? 'not yet measured' : '${r.measuredWeightKg!.toStringAsFixed(2)} kg'}',
                             style: const TextStyle(color: kMuted),
                           ),
                           if (r.hazardousCount > 0)
@@ -295,7 +301,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                               child: Text(
                                 'Certificate ${r.certificate!.code} · '
                                 '${r.certificate!.summary}'
-                                '${r.certificate!.carbonKg > 0 ? ' · ~${r.certificate!.carbonKg.toStringAsFixed(1)} kg Carbon Dioxide equivalent avoided' : ''}',
+                                '${r.certificate!.measuredWeightKg == null ? '' : ' · ${r.certificate!.measuredWeightKg!.toStringAsFixed(2)} kg e-waste collected'}',
                                 style: const TextStyle(color: kBrandDark),
                               ),
                             ),
@@ -326,13 +332,12 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                                   Expanded(
                                     child: Text(
                                       '${it.typeName} × ${it.quantity}'
-                                      '${it.hazardous ? ' · Hazardous' : ''}'
-                                      ' · ~${it.carbonKg.toStringAsFixed(1)} kg Carbon Dioxide equivalent',
+                                      '${it.hazardous ? ' · Hazardous' : ''}',
                                       style: const TextStyle(fontSize: 14),
                                     ),
                                   ),
                                   Text(
-                                    formatUGX(it.rewardUgx),
+                                    '${formatPoints(it.points)} pts',
                                     style: const TextStyle(
                                       color: kMuted,
                                       fontSize: 12,
@@ -484,15 +489,33 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     if (user.isCollector && r.status == 'ASSIGNED' && assignedToMe) {
       hasNoteAction = true;
       final needsCode = r.requestType == 'PICKUP' && user.isCollector;
-      if (needsCode) {
+      final needsWeight = r.measuredWeightKg == null;
+      if (needsWeight) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: TextField(
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Measured e-waste weight (kg)',
+                helperText: 'Enter the weight measured at collection',
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+              ],
+              onChanged: (v) => measuredWeight = v.trim(),
+            ),
+          ),
+        );
+      } else if (needsCode) {
         widgets.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: TextField(
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
-                labelText: 'Pickup verification code',
-                helperText: 'The code the consumer shares at hand-over',
+                labelText: 'Consumer confirmation code',
+                helperText: 'The consumer received this code with the measured weight',
               ),
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
@@ -508,19 +531,38 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: ElevatedButton(
-            onPressed: busy || (needsCode && verificationCode.length != 8)
+            onPressed: busy ||
+                    (needsWeight &&
+                        (double.tryParse(measuredWeight) == null ||
+                            double.parse(measuredWeight) <= 0)) ||
+                    (!needsWeight &&
+                        needsCode &&
+                        (verificationCode.length != 8 ||
+                            !r.pickupConfirmationSent))
                 ? null
-                : () => act('transition', {
-                    'status': 'COLLECTED',
-                    'note': note,
-                    if (needsCode) 'verification_code': verificationCode,
-                  }),
-            child: const Row(
+                : () => needsWeight
+                    ? act('measure', {
+                        'measured_weight_kg': measuredWeight,
+                      })
+                    : act('transition', {
+                        'status': 'COLLECTED',
+                        'note': note,
+                        if (needsCode) 'verification_code': verificationCode,
+                      }),
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.inventory_2_outlined, size: 18),
-                SizedBox(width: 8),
-                Flexible(child: Text('Mark collected')),
+                const Icon(Icons.inventory_2_outlined, size: 18),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    needsWeight
+                        ? (needsCode
+                              ? 'Record weight & send code'
+                              : 'Record weight & mark collected')
+                        : 'Verify handoff',
+                  ),
+                ),
               ],
             ),
           ),

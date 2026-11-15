@@ -2,7 +2,11 @@
 
 React 19 + Vite single-page app for EcoTrace (see the [root README](../README.md) for the full system).
 
-After sign-in or registration, users land on `/`, which shows the home dashboard for their role: consumers see disposal, rewards and carbon analytics; collectors see assigned and available pickup metrics; recyclers see incoming and processed shipment metrics; and administrators see the system reports dashboard.
+After sign-in or registration, users land on `/`, a role-specific overview of requests, users, measured e-waste collected in kilograms, and rewards. Detailed request timelines and recent updates are on the separate `/activity` page.
+
+Collectors enter the measured e-waste weight in kilograms when collecting a request. For pickups, EcoTrace sends the consumer a one-time confirmation code together with the measured weight; the collector confirms the handoff with that code. Reward amounts are calculated from the configured points-per-item values and the administrator's UGX-per-point reward policy.
+
+Administrators choose one grouping attribute (such as type, brand, size, model, or material) when adding each category. “Other” allows a custom grouping label.
 
 On small screens, the navigation collapses behind a top-right menu button. Dashboard summary tiles remain in two columns on narrow screens.
 

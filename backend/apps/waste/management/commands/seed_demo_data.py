@@ -13,9 +13,9 @@ from apps.waste.models import (
 DEMO_MARKER = "DEMO DATA:"
 PHONE_PREFIX = "+256700900"
 ACTIVITY_TYPES = (
-    ("Demo laptop", 1000, 1000, 20.0),
-    ("Demo mobile phone", 500, 500, 8.0),
-    ("Demo small appliance", 750, 750, 12.0),
+    ("Demo laptop", 1000),
+    ("Demo mobile phone", 500),
+    ("Demo small appliance", 750),
 )
 
 
@@ -102,11 +102,9 @@ class Command(BaseCommand):
                 name=name,
                 defaults={
                     "points_per_item": points,
-                    "reward_ugx": reward,
-                    "carbon_factor_kg": carbon,
                 },
             )[0]
-            for name, points, reward, carbon in ACTIVITY_TYPES
+            for name, points in ACTIVITY_TYPES
         ]
 
         for index, phone, full_name, user, to_create in seed_users:

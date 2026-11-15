@@ -17,7 +17,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   String error = '';
   Category? category;
   final name = TextEditingController();
-  final pointsPerItem = TextEditingController(text: '1000');
+  final pointsPerItem = TextEditingController();
+  final categoryName = TextEditingController();
+  final groupByOther = TextEditingController();
+  String groupBySelection = '';
 
   @override
   void initState() {
@@ -42,7 +45,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   }
 
   Future<void> add() async {
-    if (category == null || name.text.trim().isEmpty) return;
+    final points = int.tryParse(pointsPerItem.text);
+    if (category == null || name.text.trim().isEmpty || points == null || points < 0) {
+      setState(() => error = 'Choose a category and enter an item name and valid points.');
+      return;
+    }
     try {
       final api = context.read<Session>().api;
       await api.request(
@@ -51,7 +58,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         body: {
           'category': category!.id,
           'name': name.text.trim(),
-          'points_per_item': int.tryParse(pointsPerItem.text) ?? 0,
+          'points_per_item': points,
         },
       );
       name.clear();
@@ -59,6 +66,46 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     } catch (e) {
       setState(() => error = e.toString());
     }
+  }
+
+  Future<void> addCategory() async {
+    if (categoryName.text.trim().isEmpty ||
+        groupBySelection.isEmpty ||
+        (groupBySelection == 'OTHER' && groupByOther.text.trim().isEmpty)) {
+      setState(() => error = 'Enter a category name and choose exactly one grouping.');
+      return;
+    }
+    try {
+      final api = context.read<Session>().api;
+      await api.request(
+        '/categories/',
+        method: 'POST',
+        body: {
+          'name': categoryName.text.trim(),
+          'group_by': groupBySelection,
+          'group_by_other':
+              groupBySelection == 'OTHER' ? groupByOther.text.trim() : '',
+        },
+      );
+      categoryName.clear();
+      groupByOther.clear();
+      setState(() {
+        groupBySelection = '';
+        error = '';
+      });
+      await load();
+    } catch (e) {
+      setState(() => error = e.toString());
+    }
+  }
+
+  @override
+  void dispose() {
+    name.dispose();
+    pointsPerItem.dispose();
+    categoryName.dispose();
+    groupByOther.dispose();
+    super.dispose();
   }
 
   Future<void> toggle(ItemType t) async {
@@ -110,6 +157,56 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               padding: const EdgeInsets.all(14),
               child: Column(
                 children: [
+                  TextField(
+                    controller: categoryName,
+                    decoration: const InputDecoration(labelText: 'Category name'),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    key: ValueKey(groupBySelection),
+                    initialValue: groupBySelection.isEmpty ? null : groupBySelection,
+                    decoration: const InputDecoration(
+                      labelText: 'Group values by (choose one)',
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'TYPE', child: Text('Type')),
+                      DropdownMenuItem(value: 'BRAND', child: Text('Brand')),
+                      DropdownMenuItem(value: 'SIZE', child: Text('Size')),
+                      DropdownMenuItem(value: 'MODEL', child: Text('Model')),
+                      DropdownMenuItem(value: 'MATERIAL', child: Text('Material')),
+                      DropdownMenuItem(value: 'OTHER', child: Text('Other')),
+                    ],
+                    onChanged: (value) => setState(
+                      () => groupBySelection = value ?? '',
+                    ),
+                  ),
+                  if (groupBySelection == 'OTHER') ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: groupByOther,
+                      decoration: const InputDecoration(
+                        labelText: 'Describe the grouping',
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: addCategory,
+                      child: const Text('Add category'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                children: [
                   DropdownButtonFormField<Category>(
                     initialValue: category,
                     decoration: const InputDecoration(labelText: 'Category'),
@@ -131,7 +228,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     controller: pointsPerItem,
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
-                      labelText: 'Points per item',
+                      labelText: 'Points per item (required)',
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -161,6 +258,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
+                    ),
+                    Text(
+                      'Values grouped by ${c.groupBy == 'OTHER' ? c.groupByOther : c.groupBy.toLowerCase()}',
+                      style: const TextStyle(color: kMuted, fontSize: 13),
                     ),
                     const SizedBox(height: 6),
                     ...c.types.map(

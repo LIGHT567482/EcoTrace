@@ -127,7 +127,6 @@ class OfflineStore extends ChangeNotifier {
     // Common denormalised fields the UI expects.
     row.putIfAbsent('type_name', () => '');
     row.putIfAbsent('category_name', () => '');
-    row.putIfAbsent('reward_ugx', () => 0);
     row.putIfAbsent('condition', () => body?['condition'] ?? 'BROKEN');
     row.putIfAbsent('quantity', () => body?['quantity'] ?? 1);
     row.putIfAbsent('notes', () => body?['notes'] ?? '');

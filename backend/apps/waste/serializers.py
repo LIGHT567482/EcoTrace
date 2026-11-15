@@ -1,7 +1,10 @@
+from decimal import Decimal
+
 from django.utils.text import slugify
 from rest_framework import serializers
 
 from apps.core.serializers import UserSerializer
+from apps.rewards.models import get_reward_policy
 
 from .models import (
     Category,
@@ -13,10 +16,12 @@ from .models import (
     ProcessingRecord,
     RequestEvent,
 )
+from .geo import is_within_kansanga
 
 
 class ItemTypeSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source="category.name", read_only=True)
+    points_per_item = serializers.IntegerField(min_value=0, required=True)
 
     class Meta:
         model = ItemType
@@ -26,8 +31,6 @@ class ItemTypeSerializer(serializers.ModelSerializer):
             "category_name",
             "name",
             "points_per_item",
-            "reward_ugx",
-            "carbon_factor_kg",
             "hazardous",
             "is_active",
         ]
@@ -36,10 +39,36 @@ class ItemTypeSerializer(serializers.ModelSerializer):
 class CategorySerializer(serializers.ModelSerializer):
     types = ItemTypeSerializer(many=True, read_only=True)
     slug = serializers.SlugField(required=False, allow_blank=True)
+    group_by = serializers.ChoiceField(choices=Category.GroupBy.choices, required=True)
+    group_by_other = serializers.CharField(
+        max_length=50, required=False, allow_blank=True
+    )
 
     class Meta:
         model = Category
-        fields = ["id", "name", "slug", "icon", "is_active", "types"]
+        fields = [
+            "id",
+            "name",
+            "slug",
+            "group_by",
+            "group_by_other",
+            "icon",
+            "is_active",
+            "types",
+        ]
+
+    def validate(self, attrs):
+        group_by = attrs.get("group_by", getattr(self.instance, "group_by", None))
+        group_by_other = attrs.get(
+            "group_by_other", getattr(self.instance, "group_by_other", "")
+        )
+        if group_by == Category.GroupBy.OTHER and not group_by_other.strip():
+            raise serializers.ValidationError(
+                {"group_by_other": "Describe the category grouping."}
+            )
+        if group_by != Category.GroupBy.OTHER:
+            attrs["group_by_other"] = ""
+        return attrs
 
     def create(self, validated_data):
         slug = validated_data.pop("slug", "") or slugify(validated_data["name"])
@@ -53,6 +82,9 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class DropOffPointSerializer(serializers.ModelSerializer):
+    latitude = serializers.FloatField(min_value=-90, max_value=90)
+    longitude = serializers.FloatField(min_value=-180, max_value=180)
+
     class Meta:
         model = DropOffPoint
         fields = [
@@ -67,16 +99,45 @@ class DropOffPointSerializer(serializers.ModelSerializer):
             "is_active",
         ]
 
+    def validate(self, attrs):
+        town = attrs.get("town", getattr(self.instance, "town", "Kansanga"))
+        latitude = attrs.get("latitude", getattr(self.instance, "latitude", None))
+        longitude = attrs.get("longitude", getattr(self.instance, "longitude", None))
+
+        if town.strip().casefold() != "kansanga":
+            raise serializers.ValidationError(
+                {"town": "Drop-off points can only be added in Kansanga."}
+            )
+        if latitude is None or longitude is None:
+            raise serializers.ValidationError(
+                "A map location inside Kansanga is required."
+            )
+        if not is_within_kansanga(latitude, longitude):
+            raise serializers.ValidationError(
+                {
+                    "latitude": (
+                        "Choose a location within the 2.5 km Kansanga station "
+                        "area."
+                    )
+                }
+            )
+        attrs["town"] = "Kansanga"
+        return attrs
+
 
 class ItemSerializer(serializers.ModelSerializer):
     type_name = serializers.CharField(source="item_type.name", read_only=True)
     category_name = serializers.CharField(
         source="item_type.category.name", read_only=True
     )
-    reward_ugx = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     points = serializers.IntegerField(read_only=True)
-    carbon_kg = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     hazardous = serializers.BooleanField(read_only=True)
+    item_type = serializers.PrimaryKeyRelatedField(
+        queryset=ItemType.objects.filter(is_active=True, category__is_active=True),
+        required=True,
+    )
+    quantity = serializers.IntegerField(min_value=1, required=True)
+    condition = serializers.ChoiceField(choices=Item.Condition.choices, required=True)
     consumer_name = serializers.CharField(
         source="consumer.full_name", read_only=True, default=None
     )
@@ -92,9 +153,7 @@ class ItemSerializer(serializers.ModelSerializer):
             "condition",
             "notes",
             "photo",
-            "reward_ugx",
             "points",
-            "carbon_kg",
             "hazardous",
             "consumer_name",
             "created_at",
@@ -122,9 +181,16 @@ class RequestEventSerializer(serializers.ModelSerializer):
 
 
 class CertificateSerializer(serializers.ModelSerializer):
+    measured_weight_kg = serializers.DecimalField(
+        source="request.measured_weight_kg",
+        max_digits=10,
+        decimal_places=2,
+        read_only=True,
+    )
+
     class Meta:
         model = Certificate
-        fields = ["id", "code", "summary", "carbon_kg", "issued_at"]
+        fields = ["id", "code", "summary", "measured_weight_kg", "issued_at"]
 
 
 class ProcessingRecordSerializer(serializers.ModelSerializer):
@@ -161,9 +227,10 @@ class CollectionRequestSerializer(serializers.ModelSerializer):
     )
     status_label = serializers.CharField(read_only=True)
     item_count = serializers.SerializerMethodField()
-    carbon_kg = serializers.SerializerMethodField()
+    reward_ugx = serializers.SerializerMethodField()
     hazardous_count = serializers.SerializerMethodField()
     pickup_confirmed = serializers.SerializerMethodField()
+    pickup_confirmation_sent = serializers.SerializerMethodField()
 
     class Meta:
         model = CollectionRequest
@@ -176,7 +243,8 @@ class CollectionRequestSerializer(serializers.ModelSerializer):
             "items",
             "item_ids",
             "item_count",
-            "carbon_kg",
+            "reward_ugx",
+            "measured_weight_kg",
             "hazardous_count",
             "dropoff_point",
             "dropoff_point_detail",
@@ -188,6 +256,7 @@ class CollectionRequestSerializer(serializers.ModelSerializer):
             "reward_credited",
             "points_earned",
             "pickup_confirmed",
+            "pickup_confirmation_sent",
             "pickup_confirmed_at",
             "consumer_detail",
             "collector_name",
@@ -201,6 +270,7 @@ class CollectionRequestSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "reference",
             "status",
+            "measured_weight_kg",
             "reward_credited",
             "points_earned",
             "pickup_confirmed_at",
@@ -214,15 +284,28 @@ class CollectionRequestSerializer(serializers.ModelSerializer):
     def get_assigned_collector(self, obj):
         return obj.assigned_collector_id
 
+    def get_reward_ugx(self, obj):
+        policy = get_reward_policy()
+        points = obj.points_earned
+        if not obj.reward_credited:
+            points = sum((item.points for item in obj.items.all()), 0)
+            percent = (
+                policy.pickup_points_percent
+                if obj.request_type == CollectionRequest.Type.PICKUP
+                else policy.dropoff_points_percent
+            )
+            points = int(
+                (Decimal(points) * Decimal(percent) / Decimal(100)).quantize(
+                    Decimal("1")
+                )
+            )
+        amount = Decimal(points) * policy.ugx_per_point
+        return str(amount.quantize(Decimal("0.01")))
+
     def get_collector_name(self, obj):
         if obj.assigned_collector_id is None:
             return None
         return obj.assigned_collector.full_name or obj.assigned_collector.phone
-
-    def get_carbon_kg(self, obj):
-        if obj.carbon_kg:
-            return obj.carbon_kg
-        return sum((item.carbon_kg for item in obj.items.all()), 0)
 
     def get_hazardous_count(self, obj):
         return sum(
@@ -231,3 +314,6 @@ class CollectionRequestSerializer(serializers.ModelSerializer):
 
     def get_pickup_confirmed(self, obj):
         return obj.pickup_confirmed_at is not None
+
+    def get_pickup_confirmation_sent(self, obj):
+        return bool(obj.pickup_verification_hash)

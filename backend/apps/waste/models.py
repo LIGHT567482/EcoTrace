@@ -7,8 +7,20 @@ from apps.core.models import User
 
 
 class Category(models.Model):
+    class GroupBy(models.TextChoices):
+        TYPE = "TYPE", "Type"
+        BRAND = "BRAND", "Brand"
+        SIZE = "SIZE", "Size"
+        MODEL = "MODEL", "Model"
+        MATERIAL = "MATERIAL", "Material"
+        OTHER = "OTHER", "Other"
+
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=100, unique=True)
+    group_by = models.CharField(
+        max_length=20, choices=GroupBy.choices, default=GroupBy.TYPE
+    )
+    group_by_other = models.CharField(max_length=50, blank=True)
     icon = models.CharField(max_length=50, blank=True)
     is_active = models.BooleanField(default=True)
 
@@ -24,16 +36,7 @@ class ItemType(models.Model):
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="types")
     name = models.CharField(max_length=100)
     points_per_item = models.PositiveIntegerField(
-        default=1000,
         help_text="Base consumer points per item before collection method multiplier",
-    )
-    reward_ugx = models.DecimalField(
-        max_digits=10, decimal_places=2, default=1000.00,
-        help_text="Wallet credit per item in UGX",
-    )
-    carbon_factor_kg = models.DecimalField(
-        max_digits=8, decimal_places=2, default=1.0,
-        help_text="Estimated Carbon Dioxide avoided per item in kg",
     )
     hazardous = models.BooleanField(
         default=False,
@@ -86,14 +89,6 @@ class Item(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-
-    @property
-    def reward_ugx(self):
-        return self.item_type.reward_ugx * self.quantity
-
-    @property
-    def carbon_kg(self):
-        return self.item_type.carbon_factor_kg * self.quantity
 
     @property
     def points(self):
@@ -154,9 +149,12 @@ class CollectionRequest(models.Model):
     points_earned = models.PositiveIntegerField(default=0)
     pickup_verification_hash = models.CharField(max_length=128, blank=True)
     pickup_confirmed_at = models.DateTimeField(null=True, blank=True)
-    carbon_kg = models.DecimalField(
-        max_digits=10, decimal_places=2, default=0,
-        help_text="Estimated Carbon Dioxide avoided, snapshotted when disposal is verified",
+    measured_weight_kg = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Total e-waste weight entered by the collector at collection",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -227,10 +225,6 @@ class Certificate(models.Model):
         User, on_delete=models.CASCADE, related_name="certificates"
     )
     summary = models.CharField(max_length=255)
-    carbon_kg = models.DecimalField(
-        max_digits=10, decimal_places=2, default=0,
-        help_text="Estimated Carbon Dioxide avoided for this disposal",
-    )
     issued_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

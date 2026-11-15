@@ -14,13 +14,13 @@ from .models import (
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "is_active")
+    list_display = ("name", "group_by", "group_by_other", "slug", "is_active")
     prepopulated_fields = {"slug": ("name",)}
 
 
 @admin.register(ItemType)
 class ItemTypeAdmin(admin.ModelAdmin):
-    list_display = ("name", "category", "reward_ugx", "is_active")
+    list_display = ("name", "category", "points_per_item", "is_active")
     list_filter = ("category", "is_active")
 
 

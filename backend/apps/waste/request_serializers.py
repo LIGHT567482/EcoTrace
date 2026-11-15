@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from .models import CollectionRequest, Item
@@ -5,10 +7,10 @@ from .models import CollectionRequest, Item
 
 class RequestCreateSerializer(serializers.Serializer):
     request_type = serializers.ChoiceField(
-        choices=CollectionRequest.Type.choices, default=CollectionRequest.Type.PICKUP
+        choices=CollectionRequest.Type.choices, required=True
     )
     item_ids = serializers.ListField(
-        child=serializers.IntegerField(), allow_empty=False
+        child=serializers.IntegerField(), allow_empty=False, required=True
     )
     pickup_address = serializers.CharField(max_length=255, required=False, allow_blank=True)
     dropoff_point = serializers.IntegerField(required=False, allow_null=True)
@@ -35,15 +37,28 @@ class RequestCreateSerializer(serializers.Serializer):
             )
 
         if attrs["request_type"] == CollectionRequest.Type.PICKUP:
-                has_address = (
-                    attrs.get("pickup_address") or self.context["request"].user.address
+            has_address = (
+                attrs.get("pickup_address") or self.context["request"].user.address
+            )
+            if not has_address and not has_latitude:
+                raise serializers.ValidationError(
+                    {
+                        "pickup_address": (
+                            "A pickup address or map location is required."
+                        )
+                    }
                 )
-                if not has_address and not has_latitude:
-                    raise serializers.ValidationError(
-                        {
-                            "pickup_address": (
-                                "A pickup address or map location is required."
-                            )
-                        }
-                    )
+        elif not attrs.get("dropoff_point"):
+            raise serializers.ValidationError(
+                {"dropoff_point": "Choose a drop-off point."}
+            )
         return attrs
+
+
+class MeasureWeightSerializer(serializers.Serializer):
+    measured_weight_kg = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        required=True,
+    )

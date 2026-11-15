@@ -74,14 +74,6 @@ export default function CollectorTasks() {
                 <Link className="btn ghost small" to={`/requests/${r.id}`}>
                   Open
                 </Link>
-                {r.status === "ASSIGNED" && (
-                  <button
-                    className="btn small"
-                    onClick={() => act(r.id, "transition", { status: "COLLECTED" })}
-                  >
-                    Mark collected
-                  </button>
-                )}
                 {r.status === "COLLECTED" && (
                   <button
                     className="btn small"

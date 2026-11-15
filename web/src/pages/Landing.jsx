@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
 import CountUp from "../components/CountUp";
+import DropOffPointsSection from "../components/DropOffPointsSection";
 
 const KANSANGA_POPULATION = 48000;
 const UGANDA_GDP_PER_CAPITA_USD = 1000;
@@ -85,12 +86,9 @@ export default function Landing() {
               </div>
               <div>
                 <strong>
-                  <CountUp
-                    value={Math.round(KANSANGA_POPULATION / 1500)}
-                    delay={240}
-                  />
+                  Live
                 </strong>
-                <span>certified drop-off points</span>
+                <span>certified drop-off points listed below</span>
               </div>
               <div>
                 <strong>
@@ -118,8 +116,8 @@ export default function Landing() {
             <span className="lp-kicker">Find us</span>
             <h2 className="lp-h2">Drop it off around the corner.</h2>
             <p className="lp-sub">
-              Certified collection points in Kansanga only. Open the map right
-              here in EcoTrace, no extra apps, no leaving the system.
+              Certified collection points across supported towns. Open each
+              station’s position in EcoTrace’s map without leaving the system.
             </p>
             <div className="lp-cta">
               <Link className="btn" to="/map">
@@ -130,14 +128,10 @@ export default function Landing() {
               </Link>
             </div>
           </div>
-          <div className="lp-map-frame">
-            <iframe
-              title="EcoTrace drop-off points map"
-              src="https://www.google.com/maps?q=Kansanga,+Kampala,+Uganda&z=15&output=embed"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </div>
+          <DropOffPointsSection
+            title="Active drop-off stations"
+            description="Find a certified e-waste collection point near you."
+          />
         </div>
       </section>
 

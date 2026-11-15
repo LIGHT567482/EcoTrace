@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, formatDate, formatUGX } from "../api";
 import { useAuth } from "../auth";
+import { isWithinKansanga } from "../utils/geo";
 
 export default function RequestDetailPage() {
   const { id } = useParams();
@@ -10,6 +11,7 @@ export default function RequestDetailPage() {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
+  const [measuredWeight, setMeasuredWeight] = useState("");
 
   const load = useCallback(() => {
     api(`/requests/${id}/`)
@@ -41,12 +43,6 @@ export default function RequestDetailPage() {
   const isCollector = user.role === "COLLECTOR";
   const isRecycler = user.role === "RECYCLER" || user.role === "ADMIN";
   const isOwner = req.consumer_detail?.id === user.id;
-  const mine = req.collector_name || null;
-  const collectorAssigned =
-    isCollector && req.collector_name && req.consumer_detail
-      ? req.events?.some((e) => e.actor_name && e.status === "ASSIGNED")
-      : false;
-
   return (
     <div>
       <div className="page-head">
@@ -77,12 +73,12 @@ export default function RequestDetailPage() {
                 )}
                 <br />
                 <small>
-                  {it.category_name} · qty {it.quantity} · {it.condition} · ~
-                  {Number(it.carbon_kg ?? 0).toFixed(1)} kg Carbon Dioxide equivalent
+                  {it.category_name} · qty {it.quantity} · {it.condition} ·{" "}
+                  {Number(it.points ?? 0).toLocaleString()} base points
                 </small>
               </div>
               <div className="right">
-                <small>{formatUGX(it.reward_ugx)}</small>
+                <small>{Number(it.points ?? 0).toLocaleString()} base points</small>
               </div>
             </div>
           ))}
@@ -102,14 +98,41 @@ export default function RequestDetailPage() {
               </>
             )}
             <br />
-            {req.request_type === "PICKUP"
-              ? `Pickup address: ${req.pickup_address || "-"}`
-              : `Drop-off point: ${req.dropoff_point_detail?.name || "-"}`}
+            {req.request_type === "PICKUP" ? (
+              `Pickup address: ${req.pickup_address || "-"}`
+            ) : (
+              <>
+                Drop-off point: {req.dropoff_point_detail?.name || "-"}
+                {req.dropoff_point_detail?.id != null &&
+                  req.dropoff_point_detail.latitude != null &&
+                  req.dropoff_point_detail.longitude != null &&
+                  isWithinKansanga({
+                    lat: req.dropoff_point_detail.latitude,
+                    lng: req.dropoff_point_detail.longitude,
+                  }) && (
+                    <>
+                      {" · "}
+                      <Link
+                        to={`/map?id=${req.dropoff_point_detail.id}&directions=1`}
+                      >
+                        Directions
+                      </Link>
+                    </>
+                  )}
+              </>
+            )}
             <br />
             Preferred date: {req.preferred_date || "-"}
             <br />
-            Estimated Carbon Dioxide avoided:{" "}
-            <strong>~{Number(req.carbon_kg ?? 0).toFixed(1)} kg</strong>
+            E-waste collected:{" "}
+            <strong>
+              {req.measured_weight_kg == null
+                ? "Not yet measured"
+                : `${Number(req.measured_weight_kg).toFixed(2)} kg`}
+            </strong>
+            <br />
+            Estimated reward under the current policy:{" "}
+            <strong>{formatUGX(req.reward_ugx)}</strong>
             {Number(req.hazardous_count ?? 0) > 0 && (
               <>
                 <br />
@@ -128,10 +151,8 @@ export default function RequestDetailPage() {
           {req.certificate && (
             <div className="alert success">
               Certificate <strong>{req.certificate.code}</strong> ·{" "}
-              {req.certificate.summary}
-              {Number(req.certificate.carbon_kg ?? 0) > 0 && (
-                <> · ~{Number(req.certificate.carbon_kg).toFixed(1)} kg Carbon Dioxide equivalent avoided</>
-              )}
+              {req.certificate.summary} ·{" "}
+              {Number(req.certificate.measured_weight_kg ?? 0).toFixed(2)} kg e-waste collected
             </div>
           )}
           {req.processing && (
@@ -173,7 +194,10 @@ export default function RequestDetailPage() {
             </button>
           )}
           {isOwner && req.request_type === "PICKUP" && req.status === "ASSIGNED" && (
-            <p className="sub">Your one-time pickup verification code is in your notifications. Share it with the collector at handoff.</p>
+            <p className="sub">
+              After weighing your e-waste, the collector sends a confirmation code
+              and the measured weight to your notifications. Share the code at handoff.
+            </p>
           )}
           {isCollector &&
             ["ASSIGNED", "COLLECTED"].includes(req.status) &&
@@ -183,10 +207,38 @@ export default function RequestDetailPage() {
               <>
                 {req.status === "ASSIGNED" && (
                   <>
-                    {req.request_type === "PICKUP" ? (
+                    {req.measured_weight_kg == null ? (
                       <>
                         <label className="field">
-                          Consumer pickup code
+                          Measured e-waste weight (kg)
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min="0.01"
+                            step="0.01"
+                            value={measuredWeight}
+                            onChange={(event) => setMeasuredWeight(event.target.value)}
+                            required
+                          />
+                        </label>
+                        <button
+                          className="btn"
+                          disabled={!measuredWeight || Number(measuredWeight) <= 0}
+                          onClick={() => act("measure", { measured_weight_kg: measuredWeight })}
+                        >
+                          {req.request_type === "PICKUP"
+                            ? "Record weight & send code"
+                            : "Record weight & mark collected"}
+                        </button>
+                      </>
+                    ) : req.request_type === "PICKUP" ? (
+                      <>
+                        <p className="sub">
+                          {Number(req.measured_weight_kg).toFixed(2)} kg recorded.
+                          The confirmation code was sent to the consumer with this weight.
+                        </p>
+                        <label className="field">
+                          Consumer confirmation code
                           <input
                             type="text"
                             inputMode="numeric"
@@ -199,16 +251,16 @@ export default function RequestDetailPage() {
                         </label>
                         <button
                           className="btn"
-                          disabled={verificationCode.length !== 8}
+                          disabled={!req.pickup_confirmation_sent || verificationCode.length !== 8}
                           onClick={() => act("transition", { status: "COLLECTED", note, verification_code: verificationCode })}
                         >
-                          Verify pickup
+                          Verify handoff
                         </button>
                       </>
                     ) : (
-                      <button className="btn" onClick={() => act("transition", { status: "COLLECTED", note })}>
-                        Mark collected
-                      </button>
+                      <p className="sub">
+                        {Number(req.measured_weight_kg).toFixed(2)} kg recorded.
+                      </p>
                     )}
                     <button className="btn ghost" onClick={() => act("release")}>
                       Release
