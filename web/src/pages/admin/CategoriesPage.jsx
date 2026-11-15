@@ -235,7 +235,10 @@ export default function CategoriesPage() {
           <div className="card" key={c.id}>
             <h3>{c.name}</h3>
             <p className="sub">
-              Values grouped by {c.group_by === "OTHER" ? c.group_by_other : c.group_by.toLowerCase()}
+              Values grouped by{" "}
+              {c.group_by === "OTHER"
+                ? c.group_by_other || "Other"
+                : (c.group_by || "TYPE").toLowerCase()}
             </p>
             <div className="table-wrap">
               <table>
@@ -247,7 +250,7 @@ export default function CategoriesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {c.types.map((t) => (
+                  {(c.types || []).map((t) => (
                     <tr key={t.id} style={{ opacity: t.is_active ? 1 : 0.5 }}>
                       <td>{t.name}</td>
                       <td>{Number(t.points_per_item).toLocaleString()} pts</td>

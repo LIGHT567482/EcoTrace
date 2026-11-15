@@ -431,7 +431,8 @@ export default function DropOffsPage() {
                 </>
               )}
               {user?.role === "COLLECTOR" &&
-                point.town.toLowerCase() === user.town.toLowerCase() && (
+                (point.town || "").toLowerCase() ===
+                  (user.town || "").toLowerCase() && (
                   <button
                     className="btn small"
                     disabled={busyPoint === point.id}
