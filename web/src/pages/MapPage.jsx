@@ -1,13 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
+import DropOffMap from "../components/DropOffMap";
 import { haversineKm, KANSANGA, isWithinKansanga } from "../utils/geo";
 import {
   getDirectRouteGuide,
   getShortestRoadRoute,
 } from "../utils/routing";
-
-const DropOffMap = lazy(() => import("../components/DropOffMap"));
 
 function getCurrentLocation() {
   return new Promise((resolve, reject) => {
@@ -160,16 +159,14 @@ export default function MapPage() {
             {loading ? (
               <div className="empty">Loading Kansanga stations…</div>
             ) : (
-              <Suspense fallback={<div className="empty">Loading map…</div>}>
-                <DropOffMap
-                  points={points}
-                  selected={selected}
-                  origin={origin}
-                  route={route}
-                  onSelect={select}
-                  onDirections={routeFromStation}
-                />
-              </Suspense>
+              <DropOffMap
+                points={points}
+                selected={selected}
+                origin={origin}
+                route={route}
+                onSelect={select}
+                onDirections={routeFromStation}
+              />
             )}
           </div>
           {selected && (

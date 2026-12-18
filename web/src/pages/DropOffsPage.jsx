@@ -1,12 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import MapCoordinatePicker from "../components/MapCoordinatePicker";
 import { isWithinKansanga } from "../utils/geo";
-
-const MapCoordinatePicker = lazy(
-  () => import("../components/MapCoordinatePicker"),
-);
 
 const EMPTY_FORM = {
   name: "",
@@ -257,18 +254,16 @@ export default function DropOffsPage() {
                     location inside the shaded area before saving.
                   </div>
                 )}
-              <Suspense fallback={<div className="empty">Loading map…</div>}>
-                <MapCoordinatePicker
-                  position={selectedPosition}
-                  onSelect={({ lat, lng }) =>
-                    setForm((current) => ({
-                      ...current,
-                      latitude: lat.toFixed(7),
-                      longitude: lng.toFixed(7),
-                    }))
-                  }
-                />
-              </Suspense>
+              <MapCoordinatePicker
+                position={selectedPosition}
+                onSelect={({ lat, lng }) =>
+                  setForm((current) => ({
+                    ...current,
+                    latitude: lat.toFixed(7),
+                    longitude: lng.toFixed(7),
+                  }))
+                }
+              />
             </div>
             <label className="field">
               Latitude

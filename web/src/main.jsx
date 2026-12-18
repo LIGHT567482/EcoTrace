@@ -2,9 +2,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   createBrowserRouter,
+  isRouteErrorResponse,
   Navigate,
   RouterProvider,
   useLocation,
+  useRouteError,
 } from "react-router-dom";
 import "./styles.css";
 import { AuthProvider, useAuth } from "./auth";
@@ -34,6 +36,62 @@ import CategoriesPage from "./pages/admin/CategoriesPage";
 import AuditTrailPage from "./pages/admin/AuditTrailPage";
 import RewardPolicyPage from "./pages/admin/RewardPolicyPage";
 
+const CHUNK_ERROR =
+  /dynamically imported module|Importing a module script failed|Loading chunk/i;
+
+function reloadForNewVersion() {
+  try {
+    const key = "ecotrace-chunk-reload-at";
+    const last = Number(sessionStorage.getItem(key) || 0);
+    if (Date.now() - last < 15000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+  } catch {
+    // sessionStorage can be unavailable (private mode); reload regardless.
+  }
+  window.location.reload();
+}
+
+// A new deployment replaces hashed chunks. Old tabs that try to load a removed
+// chunk get a friendly full reload instead of a broken screen.
+window.addEventListener("vite:preloadError", (event) => {
+  event.preventDefault();
+  reloadForNewVersion();
+});
+window.addEventListener("unhandledrejection", (event) => {
+  const message = event.reason?.message || String(event.reason || "");
+  if (CHUNK_ERROR.test(message)) {
+    event.preventDefault();
+    reloadForNewVersion();
+  }
+});
+
+function RouteError() {
+  const error = useRouteError();
+  const message = isRouteErrorResponse(error)
+    ? `${error.status} ${error.statusText}`
+    : error instanceof Error
+      ? error.message
+      : "Something went wrong.";
+  const staleChunk = CHUNK_ERROR.test(message);
+  return (
+    <div className="center-page">
+      <div className="card" style={{ maxWidth: 520, padding: "2rem" }}>
+        <h1>{staleChunk ? "EcoTrace has been updated" : "Something went wrong"}</h1>
+        <p className="sub">
+          {staleChunk
+            ? "Your browser is holding on to an older version of the app. Reload to get the latest one."
+            : message}
+        </p>
+        <div className="actions">
+          <button className="btn" onClick={() => window.location.reload()}>
+            Reload EcoTrace
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Home() {
   const { user, loading } = useAuth();
   if (loading) return <div className="center-page">Loading…</div>;
@@ -55,6 +113,7 @@ function Protected({ children, roles, loginPath = "/login" }) {
 const router = createBrowserRouter([
   {
     element: <Layout />,
+    errorElement: <RouteError />,
     children: [
       { path: "/", element: <Home /> },
       {
