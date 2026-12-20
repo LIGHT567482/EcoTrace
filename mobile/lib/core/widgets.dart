@@ -11,20 +11,29 @@ const Color kNav = Color(0xFF0C6B3F);
 const Color kNavDark = Color(0xFF095232);
 
 const List<Color> kCardColors = [
-  Color(0xFFEAF7F0),
-  Color(0xFFEAF3FC),
-  Color(0xFFFFF5E2),
-  Color(0xFFF1EEFC),
-  Color(0xFFE9F7F7),
-  Color(0xFFFDEFEF),
+  Color(0xFFcdeeda),
+  Color(0xFFcfe1fa),
+  Color(0xFFFFe6b3),
+  Color(0xFFdfd5fa),
+  Color(0xFFc6ecea),
+  Color(0xFFF7c7c7),
 ];
+class DarkMode extends ChangeNotifier {
+  bool value = false;
+
+  void toggle() {
+    value = !value;
+    notifyListeners();
+  }
+}
+
 const List<Color> kCardBorders = [
-  Color(0xFFC8E5D5),
-  Color(0xFFC6DDF3),
-  Color(0xFFF0D8A8),
-  Color(0xFFD5CDF0),
-  Color(0xFFC4E3E3),
-  Color(0xFFEFC9CA),
+  Color(0xFF9ed6b6),
+  Color(0xFFa5c4f0),
+  Color(0xFFF2cd7d),
+  Color(0xFFc0b3f2),
+  Color(0xFFA3d6d6),
+  Color(0xFFeba9a9),
 ];
 
 int _toneIndex(int tone) => tone.abs() % kCardColors.length;
@@ -47,11 +56,15 @@ Card toneCard({
   );
 }
 
-ThemeData buildTheme() {
+ThemeData buildTheme({bool dark = false}) {
   return ThemeData(
     useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(seedColor: kBrand),
-    scaffoldBackgroundColor: kSurface,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: kBrand,
+      brightness: dark ? Brightness.dark : Brightness.light,
+    ),
+    scaffoldBackgroundColor:
+        dark ? const Color(0xFF000000) : kSurface,
     appBarTheme: const AppBarTheme(
       backgroundColor: kNav,
       foregroundColor: Colors.white,

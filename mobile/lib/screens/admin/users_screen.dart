@@ -289,45 +289,78 @@ class _UsersScreenState extends State<UsersScreen> {
           }),
           const SizedBox(height: 8),
         ],
-        ...users.asMap().entries.map((entry) => toneCard(
+        ...users.asMap().entries.map((entry) => _UserCard(
+              user: entry.value,
               tone: entry.key,
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                title: Text(
-                  entry.value.fullName.isNotEmpty
-                      ? entry.value.fullName
-                      : entry.value.phone,
-                ),
-                subtitle: Text(
-                  '${entry.value.phone} · ${entry.value.role} · ${entry.value.town}',
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    StatusChip(
-                      status: entry.value.isActive ? 'PROCESSED' : 'CANCELLED',
-                      label: entry.value.isActive ? 'Active' : 'Disabled',
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        entry.value.isActive
-                            ? Icons.block
-                            : Icons.check_circle_outline,
-                        size: 20,
-                      ),
-                      tooltip: entry.value.isActive ? 'Disable' : 'Enable',
-                      onPressed: () => toggle(entry.value),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 20),
-                      tooltip: 'Delete',
-                      onPressed: () => remove(entry.value),
-                    ),
-                  ],
-                ),
-              ),
+              onToggle: () => toggle(entry.value),
+              onRemove: () => remove(entry.value),
             )),
       ],
+    );
+  }
+}
+
+/// A user card. The card is one solid color; the info under the card
+/// (phone, role, town) is only shown after the card is clicked.
+class _UserCard extends StatefulWidget {
+  final _AdminUser user;
+  final int tone;
+  final VoidCallback onToggle;
+  final VoidCallback onRemove;
+
+  const _UserCard({
+    required this.user,
+    required this.tone,
+    required this.onToggle,
+    required this.onRemove,
+  });
+
+  @override
+  State<_UserCard> createState() => _UserCardState();
+}
+
+class _UserCardState extends State<_UserCard> {
+  bool expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = widget.user;
+    return toneCard(
+      tone: widget.tone,
+      margin: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        onTap: () => setState(() => expanded = !expanded),
+        child: ListTile(
+          title: Text(
+            u.fullName.isNotEmpty ? u.fullName : u.phone,
+          ),
+          subtitle: expanded
+              ? Text('${u.phone} · ${u.role} · ${u.town}')
+              : null,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StatusChip(
+                status: u.isActive ? 'PROCESSED' : 'CANCELLED',
+                label: u.isActive ? 'Active' : 'Disabled',
+              ),
+              IconButton(
+                icon: Icon(
+                  u.isActive ? Icons.block : Icons.check_circle_outline,
+                  size: 20,
+                ),
+                tooltip: u.isActive ? 'Disable' : 'Enable',
+                onPressed: widget.onToggle,
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline, size: 20),
+                tooltip: 'Delete',
+                onPressed: widget.onRemove,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

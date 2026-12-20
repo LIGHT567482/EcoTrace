@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import ThemeToggle from "./ThemeToggle";
 
 const NAV = {
   CONSUMER: [
@@ -150,6 +151,7 @@ export default function Layout() {
           >
             Sign out
           </button>
+          <ThemeToggle />
         </div>
       </aside>
       <main className="content">

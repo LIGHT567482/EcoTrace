@@ -6,9 +6,13 @@ import 'package:provider/provider.dart';
 
 import '../core/session.dart';
 import '../core/widgets.dart';
+import 'admin/activity_screen.dart';
+import 'admin/audit_trail_screen.dart';
 import 'admin/redemptions_screen.dart';
 import 'admin/reports_screen.dart';
+import 'admin/reward_policy_screen.dart';
 import 'admin/users_screen.dart';
+import 'categories_screen.dart';
 import 'change_password_screen.dart';
 import 'collector_home_screen.dart';
 import 'dropoffs_screen.dart';
@@ -199,7 +203,7 @@ class _HomeShellState extends State<HomeShell> {
           ],
         ),
         bottomNavigationBar: NavigationBar(
-          backgroundColor: Colors.white,
+          backgroundColor: kNav,
           selectedIndex: index,
           onDestinationSelected: (i) => setState(() {
             index = i;
@@ -237,6 +241,7 @@ class _HomeShellState extends State<HomeShell> {
           setState(() => _accountMenuOpen = false);
           if (value == 'logout') _confirmLogout(context);
           if (value == 'password') _openChangePassword(context);
+          if (value == 'theme') context.read<DarkMode>().toggle();
         },
         itemBuilder: (context) => [
           PopupMenuItem<String>(
@@ -259,6 +264,21 @@ class _HomeShellState extends State<HomeShell> {
                     style: const TextStyle(color: kMuted, fontSize: 12),
                   ),
                 ],
+              ),
+            ),
+          ),
+          PopupMenuItem<String>(
+            value: 'theme',
+            child: ListTile(
+              leading: Icon(
+                context.read<DarkMode>().value
+                    ? Icons.light_mode
+                    : Icons.dark_mode,
+              ),
+              title: Text(
+                context.read<DarkMode>().value
+                    ? 'Light mode'
+                    : 'Dark mode',
               ),
             ),
           ),
@@ -452,6 +472,11 @@ class _HomeShellState extends State<HomeShell> {
             const RequestsListScreen(scope: 'all'),
           ),
           _Tab(
+            'Incoming',
+            const Icon(Icons.sync_alt),
+            const RequestsListScreen(scope: 'incoming'),
+          ),
+          _Tab(
             'Drop-offs',
             const Icon(Icons.place_outlined),
             const DropOffsScreen(),
@@ -471,6 +496,26 @@ class _HomeShellState extends State<HomeShell> {
             'Payouts',
             const Icon(Icons.payments_outlined),
             const RedemptionsScreen(),
+          ),
+          _Tab(
+            'Categories',
+            const Icon(Icons.category_outlined),
+            const CategoriesScreen(),
+          ),
+          _Tab(
+            'Activity',
+            const Icon(Icons.timeline),
+            const ActivityScreen(),
+          ),
+          _Tab(
+            'Rewards policy',
+            const Icon(Icons.settings),
+            const RewardPolicyScreen(),
+          ),
+          _Tab(
+            'Audit trail',
+            const Icon(Icons.history),
+            const AuditTrailScreen(),
           ),
           _Tab(
             'Drop-offs',
@@ -521,6 +566,11 @@ class _HomeShellState extends State<HomeShell> {
             'Log items',
             const Icon(Icons.add_box_outlined),
             const ItemsScreen(),
+          ),
+          _Tab(
+            'Request pickup',
+            const Icon(Icons.local_shipping_outlined),
+            const NewRequestScreen(),
           ),
           _Tab(
             'Wallet',

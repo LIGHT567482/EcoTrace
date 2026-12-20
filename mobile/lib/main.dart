@@ -24,6 +24,7 @@ class EcoTraceApp extends StatefulWidget {
 
 class _EcoTraceAppState extends State<EcoTraceApp> {
   late Future<void> _init;
+  final DarkMode darkMode = DarkMode();
 
   @override
   void initState() {
@@ -33,24 +34,27 @@ class _EcoTraceAppState extends State<EcoTraceApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<Session>.value(
-      value: widget.session,
-      child: MaterialApp(
-        title: 'EcoTrace',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        home: FutureBuilder<void>(
-          future: _init,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
-            }
-            final session = context.watch<Session>();
-            if (session.user == null) return const LoginScreen();
-            return const HomeShell();
-          },
+    return ChangeNotifierProvider<DarkMode>.value(
+      value: darkMode,
+      child: ChangeNotifierProvider<Session>.value(
+        value: widget.session,
+        child: MaterialApp(
+          title: 'EcoTrace',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(dark: darkMode.value),
+          home: FutureBuilder<void>(
+            future: _init,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              final session = context.watch<Session>();
+              if (session.user == null) return const LoginScreen();
+              return const HomeShell();
+            },
+          ),
         ),
       ),
     );

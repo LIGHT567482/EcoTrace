@@ -26,7 +26,7 @@
 body {
   margin: 0;
   font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -267,8 +267,8 @@ small {
 }
 
 .card {
-  --card-bg: #eef8f2;
-  --card-line: #cbe6d7;
+  --card-bg: #cdeeda;
+  --card-line: #9ed6b6;
   background: var(--card-bg);
   border: 1px solid var(--card-line);
   border-radius: var(--radius);
@@ -277,12 +277,12 @@ small {
 }
 
 /* Soft card tones cycle through grid rows and card lists. */
-.card:nth-child(6n+1) { --card-bg: #eaf7f0; --card-line: #c8e5d5; }
-.card:nth-child(6n+2) { --card-bg: #eaf3fc; --card-line: #c6ddf3; }
-.card:nth-child(6n+3) { --card-bg: #fff5e2; --card-line: #f0d8a8; }
-.card:nth-child(6n+4) { --card-bg: #f1eefc; --card-line: #d5cdf0; }
-.card:nth-child(6n+5) { --card-bg: #e9f7f7; --card-line: #c4e3e3; }
-.card:nth-child(6n) { --card-bg: #fdefef; --card-line: #efc9ca; }
+.card:nth-child(6n+1) { --card-bg: #cdeeda; --card-line: #9ed6b6; }
+.card:nth-child(6n+2) { --card-bg: #cfe1fa; --card-line: #a5c4f0; }
+.card:nth-child(6n+3) { --card-bg: #ffe6b3; --card-line: #f2cd7d; }
+.card:nth-child(6n+4) { --card-bg: #dfd5fa; --card-line: #c0b3f2; }
+.card:nth-child(6n+5) { --card-bg: #c6ecea; --card-line: #a3d6d6; }
+.card:nth-child(6n) { --card-bg: #f7c7c7; --card-line: #eba9a9; }
 
 /* Cards kept neutral on purpose. */
 .card.notification-card,
@@ -642,7 +642,7 @@ input, select, textarea {
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -915,7 +915,7 @@ body.auth-open {
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font-size: 1.35rem;
   line-height: 1;
@@ -951,7 +951,7 @@ body.auth-open {
   flex: 1;
   padding: 0.55rem;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
@@ -987,7 +987,7 @@ body.auth-open {
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 0.7rem 0.9rem;
-  background: #fff;
+  background: var(--surface);
 }
 
 .muted {
@@ -1079,7 +1079,7 @@ span.lp-logo {
 }
 
 .lp-top .lp-top-cta .btn {
-  background: #ffffff;
+  background: var(--surface);
   color: var(--brand-dark);
 }
 
@@ -1134,7 +1134,7 @@ span.lp-logo {
 /* Hero */
 .lp-hero {
   position: relative;
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink);
   border-bottom: 1px solid var(--line);
   padding: clamp(3rem, 7vw, 5.5rem) 0;
@@ -1253,7 +1253,7 @@ span.lp-logo {
 
 /* Hero impact summary */
 .lp-impact-card {
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   border-radius: 18px;
   padding: 1.5rem;
@@ -1348,7 +1348,7 @@ span.lp-logo {
 }
 
 .lp-alt {
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .lp-kicker {
@@ -1404,7 +1404,7 @@ span.lp-logo {
 
 /* Rewards band */
 .lp-band {
-  background: #ffffff;
+  background: var(--surface);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding: clamp(3rem, 6vw, 4.5rem) 0;
@@ -1424,7 +1424,7 @@ span.lp-logo {
 }
 
 .lp-cert {
-  background: #fff;
+  background: var(--surface);
   border-radius: 16px;
   padding: 1.5rem 1.6rem;
   color: var(--ink);
@@ -1518,7 +1518,7 @@ span.lp-logo {
 
 /* Final CTA */
 .lp-final {
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink);
   border-top: 1px solid var(--line);
   padding: clamp(3rem, 6vw, 4.5rem) 0;
@@ -1596,7 +1596,7 @@ span.lp-logo {
 /* ============ In-app map page ============ */
 .map-page {
   min-height: 100%;
-  background: #fff;
+  background: var(--surface);
 }
 
 .map-layout {
@@ -2122,12 +2122,12 @@ span.lp-logo {
   transform: translateY(-2px);
 }
 
-.card.cat-card.cat-tone-0 { --card-bg: #e6f5ec; --card-line: #b9e0ca; }
-.card.cat-card.cat-tone-1 { --card-bg: #e6f1fc; --card-line: #b9d5f1; }
-.card.cat-card.cat-tone-2 { --card-bg: #fff3db; --card-line: #efcd92; }
-.card.cat-card.cat-tone-3 { --card-bg: #f0ebfc; --card-line: #cfc2ee; }
-.card.cat-card.cat-tone-4 { --card-bg: #e4f5f4; --card-line: #b7dedc; }
-.card.cat-card.cat-tone-5 { --card-bg: #fcebeb; --card-line: #ecbec1; }
+.card.cat-card.cat-tone-0 { --card-bg: #cdeeda; --card-line: #9ed6b6; }
+.card.cat-card.cat-tone-1 { --card-bg: #cfe1fa; --card-line: #a5c4f0; }
+.card.cat-card.cat-tone-2 { --card-bg: #ffe6b3; --card-line: #f2cd7d; }
+.card.cat-card.cat-tone-3 { --card-bg: #dfd5fa; --card-line: #c0b3f2; }
+.card.cat-card.cat-tone-4 { --card-bg: #c6ecea; --card-line: #a3d6d6; }
+.card.cat-card.cat-tone-5 { --card-bg: #f7c7c7; --card-line: #eba9a9; }
 
 .cat-card-head {
   display: flex;
@@ -2236,4 +2236,19 @@ span.lp-logo {
     transition: none;
     animation: none;
   }
+}
+
+/* ============ Dark theme ============ */
+/* Activated by adding the "dark" class to <html>. The nav bar, sidebar and
+   the top green palette keep their green colors. */
+html.dark {
+  --bg: #000000;
+  --surface: #000000;
+  --ink: #ffffff;
+  --muted: #c9ced4;
+  --line: #2c3138;
+}
+
+html.dark body {
+  color: #ffffff;
 }

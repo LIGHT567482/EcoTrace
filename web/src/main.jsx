@@ -57,6 +57,24 @@ window.addEventListener("vite:preloadError", (event) => {
   event.preventDefault();
   reloadForNewVersion();
 });
+let swipeStartY = null;
+document.addEventListener(
+  "touchstart",
+  (e) => {
+    swipeStartY = e.touches.length ? e.touches[0].clientY : null;
+  },
+  { passive: true }
+);
+document.addEventListener(
+  "touchmove",
+  (e) => {
+    if (swipeStartY == null || !e.touches.length) return;
+    if (window.scrollY <= 0 && e.touches[0].clientY > swipeStartY + 24) {
+      window.location.reload();
+    }
+  },
+  { passive: true }
+);
 window.addEventListener("unhandledrejection", (event) => {
   const message = event.reason?.message || String(event.reason || "");
   if (CHUNK_ERROR.test(message)) {
@@ -82,11 +100,6 @@ function RouteError() {
             ? "Your browser is holding on to an older version of the app. Reload to get the latest one."
             : message}
         </p>
-        <div className="actions">
-          <button className="btn" onClick={() => window.location.reload()}>
-            Reload EcoTrace
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -99,7 +99,7 @@ class _RequestsListScreenState extends State<RequestsListScreen> {
   }
 }
 
-class _RequestCard extends StatelessWidget {
+class _RequestCard extends StatefulWidget {
   final CollectionRequest request;
   final VoidCallback onTap;
   final int tone;
@@ -111,13 +111,23 @@ class _RequestCard extends StatelessWidget {
   });
 
   @override
+  State<_RequestCard> createState() => _RequestCardState();
+}
+
+class _RequestCardState extends State<_RequestCard> {
+  bool expanded = false;
+
+  @override
   Widget build(BuildContext context) {
+    final request = widget.request;
     return toneCard(
-      tone: tone,
+      tone: widget.tone,
       margin: const EdgeInsets.only(bottom: 10),
+      // The card is one solid color. The info under the card is only
+      // shown after the card is clicked (expanded).
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
+        onTap: () => setState(() => expanded = !expanded),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -126,30 +136,46 @@ class _RequestCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      request.reference,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                    child: expanded
+                        ? InkWell(
+                            onTap: widget.onTap,
+                            child: Text(
+                              request.reference,
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          )
+                        : Text(
+                            request.reference,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
                   ),
-                  StatusChip(status: request.status, label: request.statusLabel),
+                  if (expanded)
+                    StatusChip(
+                      status: request.status,
+                      label: request.statusLabel.isNotEmpty
+                          ? request.statusLabel
+                          : request.status,
+                    ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                '${request.requestType} · ${request.itemCount} items',
-                style: const TextStyle(color: kMuted, fontSize: 13),
-              ),
-              Text(
-                request.pickupAddress.isNotEmpty
-                    ? request.pickupAddress
-                    : (request.dropoffName ?? ''),
-                style: const TextStyle(color: kMuted, fontSize: 13),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                formatDate(request.createdAt),
-                style: const TextStyle(color: kMuted, fontSize: 12),
-              ),
+              if (expanded) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '${request.requestType} · ${request.itemCount} items',
+                  style: const TextStyle(color: kMuted, fontSize: 13),
+                ),
+                Text(
+                  request.pickupAddress.isNotEmpty
+                      ? request.pickupAddress
+                      : (request.dropoffName ?? ''),
+                  style: const TextStyle(color: kMuted, fontSize: 13),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  formatDate(request.createdAt),
+                  style: const TextStyle(color: kMuted, fontSize: 12),
+                ),
+              ],
             ],
           ),
         ),
