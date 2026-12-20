@@ -8,10 +8,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'offline.dart';
 
 class Api {
-  /// Production Render API — falls back to emulator host for local dev.
+  /// Production API — routed through the Vercel `/api` proxy because direct
+  /// onrender.com access is unreliable on many networks. Falls back to the
+  /// emulator host for local dev.
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'https://ecotrace-api-sr9f.onrender.com/api',
+    defaultValue: 'https://ecotrace-woad.vercel.app/api',
   );
 
   /// Render's free tier cold-starts can take ~45s. Any timeout below that
@@ -96,28 +98,14 @@ class Api {
     if (_pinging) return offline.online;
     _pinging = true;
     try {
-      final origins = <String>{
-        baseUrl.replaceFirst(RegExp(r'/api/?$'), ''),
-        // Fallback if baseUrl has no /api suffix
-        baseUrl,
-      };
-      final targets = <Uri>[
-        for (final origin in origins)
-          for (final path in ['/health/', '/api/health/'])
-            Uri.parse('$origin$path'),
-      ];
-
-      for (final uri in targets) {
-        if (await _probe(uri, pingTimeout)) {
-          offline.setOnline(true);
-          return true;
-        }
+      final health = Uri.parse('$baseUrl/health/');
+      if (await _probe(health, pingTimeout)) {
+        offline.setOnline(true);
+        return true;
       }
 
-      // Slow pass — the service may simply be cold-starting. Probe the one
-      // endpoint guaranteed to answer 200 once it is up (works with a baseUrl
-      // that does or does not end in /api).
-      if (await _probe(Uri.parse('$baseUrl/health/'), pingWarmupTimeout)) {
+      // Slow pass — a cold Render instance can take ~45-60s to wake.
+      if (await _probe(health, pingWarmupTimeout)) {
         offline.setOnline(true);
         return true;
       }
@@ -134,7 +122,10 @@ class Api {
       final res = await http
           .get(uri, headers: {'Accept': 'application/json'})
           .timeout(timeout);
-      return res.statusCode >= 200 && res.statusCode < 300;
+      if (res.statusCode < 200 || res.statusCode >= 300) return false;
+      // The Vercel SPA fallback answers unknown paths with HTML 200.
+      final type = (res.headers['content-type'] ?? '').toLowerCase();
+      return type.contains('json');
     } catch (_) {
       return false;
     }
@@ -220,27 +211,30 @@ class Api {
     return _mutate(path, method: upper, body: body, auth: auth);
   }
 
+  static bool _isConnectivityError(Object e) =>
+      e is IOException ||
+      e is TimeoutException ||
+      e is http.ClientException ||
+      (e is ApiException && e.status == 0);
+
   Future<dynamic> _get(String path, {required bool auth}) async {
-    try {
-      final data = await _sendRaw(path, method: 'GET', auth: auth);
-      offline.setOnline(true);
-      await offline.cacheGet(path, data);
-      // Successful network hit → opportunistic flush of anything queued.
-      if (offline.pendingCount > 0) unawaited(syncNow());
-      return data;
-    } on SocketException {
-      offline.setOnline(false);
-    } on TimeoutException {
-      offline.setOnline(false);
-    } on http.ClientException {
-      offline.setOnline(false);
-    } on ApiException catch (e) {
-      if (e.status == 0) {
-        offline.setOnline(false);
-      } else {
-        rethrow; // real HTTP error (403/404/…) — not a connectivity issue
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final data = await _sendRaw(path, method: 'GET', auth: auth);
+        offline.setOnline(true);
+        await offline.cacheGet(path, data);
+        // Successful network hit → opportunistic flush of anything queued.
+        if (offline.pendingCount > 0) unawaited(syncNow());
+        return data;
+      } catch (e) {
+        if (!_isConnectivityError(e)) rethrow; // real HTTP error (403/404/…)
+        // First failure is often a cold Render instance: wake the API with a
+        // patient probe, then retry once before falling back to cache.
+        if (attempt == 0 && await ping()) continue;
+        break;
       }
     }
+    offline.setOnline(false);
 
     // Offline path: serve cache.
     final cached = await offline.getCached(path);
@@ -254,23 +248,24 @@ class Api {
     Map<String, dynamic>? body,
     required bool auth,
   }) async {
-    try {
-      final data = await _sendRaw(path, method: method, body: body, auth: auth);
-      offline.setOnline(true);
-      // Drop stale cache for the affected collection so next GET is fresh.
-      await offline.invalidatePrefix(_listPathFor(path));
-      if (offline.pendingCount > 0) unawaited(syncNow());
-      return data;
-    } on SocketException {
-      offline.setOnline(false);
-    } on TimeoutException {
-      offline.setOnline(false);
-    } on http.ClientException {
-      offline.setOnline(false);
-    } on ApiException catch (e) {
-      if (e.status != 0) rethrow;
-      offline.setOnline(false);
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final data =
+            await _sendRaw(path, method: method, body: body, auth: auth);
+        offline.setOnline(true);
+        // Drop stale cache for the affected collection so next GET is fresh.
+        await offline.invalidatePrefix(_listPathFor(path));
+        if (offline.pendingCount > 0) unawaited(syncNow());
+        return data;
+      } catch (e) {
+        if (!_isConnectivityError(e)) rethrow; // real HTTP error
+        // First failure is often a cold Render instance: wake the API with a
+        // patient probe, then retry once before queueing as offline.
+        if (attempt == 0 && await ping()) continue;
+        break;
+      }
     }
+    offline.setOnline(false);
 
     // Offline → queue for automatic sync when connectivity returns.
     final tempId = await offline.enqueue(

@@ -176,7 +176,7 @@ flutter pub get
 flutter run --dart-define=API_URL=http://10.0.2.2:8000/api   # local backend on an emulator
 ```
 
-Without the define the app talks to the deployed API (`https://ecotrace-api-sr9f.onrender.com/api`). The app is offline-first: it caches every GET and queues writes until the API answers again.
+Without the define the app talks to the deployed API through the Vercel proxy (`https://ecotrace-woad.vercel.app/api`), which forwards to `https://ecotrace-api-sr9f.onrender.com/api/*`; direct onrender.com access is not used because it is unreliable on many mobile networks. The app is offline-first: it caches every GET and queues writes until the API answers again.
 
 The app bar account controls adapt to the device: the three vertical dots (⋮) overflow menu - holding the profile and **Sign out** - appears only in the Android app on screens narrower than 600 dp. On wider Android layouts, and on the Flutter web build, the profile and the **Sign out** button are shown inline in the app bar instead (labelled button when the screen is wide enough, icon-only when it is not).
 
