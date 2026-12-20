@@ -172,4 +172,28 @@ class PasswordResetRequest(models.Model):
         self.save(update_fields=["consumed_at"])
 
 
+class OfflineRequest(models.Model):
+    """Write made while the primary database was down.
+
+    Stored in the SQLite fallback database. When the primary comes back,
+    middleware replays each request against the primary and clears the row.
+    """
+
+    method = models.CharField(max_length=10)
+    path = models.CharField(max_length=512)
+    query_string = models.CharField(max_length=512, blank=True)
+    body = models.TextField(blank=True, default="")
+    content_type = models.CharField(max_length=100, blank=True)
+    user_id = models.PositiveBigIntegerField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    last_error = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.method} {self.path}"
+
+
 User.Role = Role

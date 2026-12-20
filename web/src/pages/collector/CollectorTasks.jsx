@@ -27,7 +27,7 @@ export default function CollectorTasks() {
       return;
     setError("");
     try {
-      await api(`/requests/${id}/${path}`, { method: "POST", body: body || {} });
+      await api(`/requests/${id}/${path}/`, { method: "POST", body: body || {} });
       load();
     } catch (e) {
       setError(e.message);

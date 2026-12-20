@@ -164,7 +164,7 @@ class Certificate {
   factory Certificate.fromJson(Map<String, dynamic> json) => Certificate(
     code: json['code'] as String? ?? '',
     summary: json['summary'] as String? ?? '',
-    measuredWeightKg: (json['measured_weight_kg'] as num?)?.toDouble(),
+    measuredWeightKg: double.tryParse('${json['measured_weight_kg'] ?? ''}'),
   );
 }
 
@@ -270,7 +270,7 @@ class CollectionRequest {
           ? null
           : Certificate.fromJson(json['certificate'] as Map<String, dynamic>),
       createdAt: json['created_at'] as String? ?? '',
-      measuredWeightKg: (json['measured_weight_kg'] as num?)?.toDouble(),
+      measuredWeightKg: double.tryParse('${json['measured_weight_kg'] ?? ''}'),
       hazardousCount: json['hazardous_count'] as int? ?? 0,
       pointsEarned: json['points_earned'] as int? ?? 0,
       pickupConfirmed: json['pickup_confirmed'] as bool? ?? false,

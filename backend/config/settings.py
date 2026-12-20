@@ -48,6 +48,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
+    "apps.core.middleware.DatabaseFallbackMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -101,6 +102,17 @@ else:
             },
         }
     }
+
+FALLBACK_ENABLED = (not USE_SQLITE) and os.environ.get("DB_FALLBACK", "1") == "1"
+if FALLBACK_ENABLED:
+    DATABASES["fallback"] = {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / os.environ.get("FALLBACK_DB_NAME", "db.sqlite3.fallback"),
+        "CONN_MAX_AGE": 60,
+        "OPTIONS": {"timeout": 20},
+    }
+
+DATABASE_ROUTERS = ["apps.core.db_router.FallbackRouter"]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

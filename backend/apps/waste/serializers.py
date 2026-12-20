@@ -181,10 +181,8 @@ class RequestEventSerializer(serializers.ModelSerializer):
 
 
 class CertificateSerializer(serializers.ModelSerializer):
-    measured_weight_kg = serializers.DecimalField(
+    measured_weight_kg = serializers.FloatField(
         source="request.measured_weight_kg",
-        max_digits=10,
-        decimal_places=2,
         read_only=True,
     )
 
@@ -231,6 +229,7 @@ class CollectionRequestSerializer(serializers.ModelSerializer):
     hazardous_count = serializers.SerializerMethodField()
     pickup_confirmed = serializers.SerializerMethodField()
     pickup_confirmation_sent = serializers.SerializerMethodField()
+    measured_weight_kg = serializers.FloatField(read_only=True)
 
     class Meta:
         model = CollectionRequest

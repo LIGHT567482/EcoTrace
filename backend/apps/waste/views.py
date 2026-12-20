@@ -107,6 +107,21 @@ class CategoryViewSet(viewsets.ModelViewSet):
             qs = qs.filter(Q(name__icontains=search) | Q(types__name__icontains=search))
         return qs.distinct()
 
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if Item.objects.filter(item_type__category=instance).exists():
+            return Response(
+                {
+                    "detail": (
+                        "This category is used by existing items and cannot be "
+                        "deleted. Disable it instead."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        instance.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class ItemTypeViewSet(viewsets.ModelViewSet):
     queryset = ItemType.objects.select_related("category")
@@ -131,6 +146,21 @@ class ItemTypeViewSet(viewsets.ModelViewSet):
                 | Q(category__name__icontains=search)
             )
         return qs
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if instance.items.exists():
+            return Response(
+                {
+                    "detail": (
+                        "This item type is used by existing items and cannot be "
+                        "deleted. Disable it instead."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        instance.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class DropOffPointViewSet(viewsets.ModelViewSet):

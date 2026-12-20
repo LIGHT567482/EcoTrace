@@ -159,7 +159,7 @@ class EcoTraceFlowTests(TestCase):
             format="json",
         )
         self.assertEqual(resp.status_code, 200, resp.content)
-        self.assertEqual(str(resp.data["measured_weight_kg"]), "2.50")
+        self.assertEqual(resp.data["measured_weight_kg"], 2.5)
         self.assertTrue(resp.data["pickup_confirmation_sent"])
         self.login(self.consumer)
         notifications = self.client.get("/api/auth/notifications/")
@@ -712,44 +712,37 @@ class EcoTraceFlowTests(TestCase):
         self.assertTrue(DropOffPoint.objects.filter(pk=point.id).exists())
 
 
-class DemoDataCommandTests(TestCase):
-    def test_seed_command_is_idempotent_and_does_not_change_existing_users(self):
+class RealDataCommandTests(TestCase):
+    def test_seed_command_is_idempotent_and_sets_shared_password(self):
         existing_consumer = make_user("+256700111101", User.Role.CONSUMER)
         admin = make_user("+256700111102", User.Role.ADMIN)
 
-        call_command("seed_demo_data")
-        call_command("seed_demo_data")
+        call_command("seed_real_data")
+        call_command("seed_real_data")
 
-        demo_users = User.objects.filter(phone__startswith="+256700900")
-        self.assertEqual(demo_users.count(), 3)
-        for user in demo_users:
-            requests = CollectionRequest.objects.filter(
-                consumer=user,
-                consumer_note__startswith="DEMO DATA:",
-            )
-            self.assertEqual(requests.count(), 3)
-            self.assertFalse(user.has_usable_password())
-            self.assertTrue(
-                all(
-                    request.status == CollectionRequest.Status.CANCELLED
-                and request.items.filter(
-                    notes__startswith="DEMO DATA:"
-                ).exists()
-                for request in requests
-            )
-            )
+        seeded = User.objects.filter(phone="+256772145890").first()
+        self.assertIsNotNone(seeded)
+        self.assertEqual(seeded.full_name, "Grace Nakato")
+        self.assertTrue(seeded.check_password("12345"))
+        self.assertEqual(
+            User.objects.filter(phone__startswith="+256700900").count(), 0
+        )
+        self.assertGreaterEqual(Category.objects.count(), 11)
+        self.assertGreaterEqual(CollectionRequest.objects.count(), 1)
+        self.assertTrue(
+            Certificate.objects.filter(issued_to__phone="+256772145890").exists()
+        )
 
         self.assertFalse(
             CollectionRequest.objects.filter(consumer=existing_consumer).exists()
         )
         self.assertFalse(CollectionRequest.objects.filter(consumer=admin).exists())
 
-    def test_seed_command_dry_run_does_not_write_data(self):
-        output = StringIO()
-        call_command("seed_demo_data", dry_run=True, stdout=output)
-
-        self.assertIn("Would create EcoTrace Demo Consumer 001", output.getvalue())
-        self.assertFalse(User.objects.filter(phone__startswith="+256700900").exists())
-        self.assertFalse(
-            Category.objects.filter(slug="ecotrace-demo-electronics").exists()
+    def test_seed_command_removes_demo_records(self):
+        demo = make_user("+256700900001", User.Role.CONSUMER)
+        demo_category = Category.objects.create(
+            name="EcoTrace Demo Electronics", slug="ecotrace-demo-electronics"
         )
+        call_command("seed_real_data")
+        self.assertFalse(User.objects.filter(pk=demo.pk).exists())
+        self.assertFalse(Category.objects.filter(pk=demo_category.pk).exists())

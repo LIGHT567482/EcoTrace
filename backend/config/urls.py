@@ -9,15 +9,25 @@ from django.urls import include, path
 def health(_request):
     """Liveness probe that also proves the database is reachable.
 
-    A 200 means the API and the database are both answering, so clients
-    (mobile offline queue, web, Render health checks) only go "online"
-    when requests can actually be served.
+    A 200 means the API and the database are both answering. When Postgres is
+    down but the SQLite fallback is usable, report the fallback so the service
+    stays up and keeps accepting writes.
     """
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
             cursor.fetchone()
     except Exception:
+        if getattr(settings, "FALLBACK_ENABLED", False):
+            try:
+                from apps.core.middleware import ensure_fallback_ready
+
+                if ensure_fallback_ready():
+                    return JsonResponse(
+                        {"status": "ok", "database": "fallback"}
+                    )
+            except Exception:
+                pass
         return JsonResponse(
             {"status": "error", "database": "unreachable"}, status=503
         )

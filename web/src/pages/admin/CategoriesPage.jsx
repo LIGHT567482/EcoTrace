@@ -10,6 +10,12 @@ const GROUP_BY_OPTIONS = [
   ["OTHER", "Other"],
 ];
 
+function errorText(err) {
+  return err.data && typeof err.data === "object"
+    ? Object.values(err.data).flat().join(" ")
+    : err.message;
+}
+
 export default function CategoriesPage() {
   const [categories, setCategories] = useState([]);
   const [error, setError] = useState("");
@@ -23,6 +29,14 @@ export default function CategoriesPage() {
     name: "",
     points_per_item: "",
   });
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const [categoryEdit, setCategoryEdit] = useState({
+    name: "",
+    group_by: "",
+    group_by_other: "",
+  });
+  const [editingTypeId, setEditingTypeId] = useState(null);
+  const [typeEdit, setTypeEdit] = useState({ name: "", points_per_item: "" });
 
   function load() {
     const query = new URLSearchParams();
@@ -61,11 +75,7 @@ export default function CategoriesPage() {
       setGroupByOther("");
       load();
     } catch (err) {
-      setError(
-        err.data && typeof err.data === "object"
-          ? Object.values(err.data).flat().join(" ")
-          : err.message,
-      );
+      setError(errorText(err));
     } finally {
       setCategoryBusy(false);
     }
@@ -86,11 +96,7 @@ export default function CategoriesPage() {
       setForm({ ...form, name: "" });
       load();
     } catch (err) {
-      setError(
-        err.data && typeof err.data === "object"
-          ? Object.values(err.data).flat().join(" ")
-          : err.message
-      );
+      setError(errorText(err));
     }
   }
 
@@ -111,6 +117,82 @@ export default function CategoriesPage() {
       load();
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  function startEditCategory(c) {
+    setError("");
+    setEditingCategoryId(c.id);
+    setCategoryEdit({
+      name: c.name,
+      group_by: c.group_by || "TYPE",
+      group_by_other: c.group_by_other || "",
+    });
+  }
+
+  async function saveCategory(id) {
+    setError("");
+    try {
+      await api(`/categories/${id}/`, {
+        method: "PATCH",
+        body: {
+          name: categoryEdit.name.trim(),
+          group_by: categoryEdit.group_by,
+          group_by_other:
+            categoryEdit.group_by === "OTHER"
+              ? categoryEdit.group_by_other.trim()
+              : "",
+        },
+      });
+      setEditingCategoryId(null);
+      load();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
+  async function deleteCategory(c) {
+    if (!window.confirm(`Delete category "${c.name}"?`)) return;
+    setError("");
+    try {
+      await api(`/categories/${c.id}/`, { method: "DELETE" });
+      load();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
+  function startEditType(t) {
+    setError("");
+    setEditingTypeId(t.id);
+    setTypeEdit({ name: t.name, points_per_item: t.points_per_item });
+  }
+
+  async function saveType(id) {
+    setError("");
+    try {
+      await api(`/item-types/${id}/`, {
+        method: "PATCH",
+        body: {
+          name: typeEdit.name.trim(),
+          points_per_item: Number(typeEdit.points_per_item),
+        },
+      });
+      setEditingTypeId(null);
+      load();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
+  async function deleteType(t) {
+    if (!window.confirm(`Delete item type "${t.name}"?`)) return;
+    setError("");
+    try {
+      await api(`/item-types/${t.id}/`, { method: "DELETE" });
+      load();
+    } catch (err) {
+      setError(errorText(err));
     }
   }
 
@@ -233,13 +315,98 @@ export default function CategoriesPage() {
       <div className="grid cols-2">
         {categories.map((c) => (
           <div className="card" key={c.id}>
-            <h3>{c.name}</h3>
-            <p className="sub">
-              Values grouped by{" "}
-              {c.group_by === "OTHER"
-                ? c.group_by_other || "Other"
-                : (c.group_by || "TYPE").toLowerCase()}
-            </p>
+            {editingCategoryId === c.id ? (
+              <form
+                className="form row"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  saveCategory(c.id);
+                }}
+                style={{ marginBottom: "0.75rem" }}
+              >
+                <label className="field">
+                  Category name
+                  <input
+                    value={categoryEdit.name}
+                    onChange={(event) =>
+                      setCategoryEdit({ ...categoryEdit, name: event.target.value })
+                    }
+                    required
+                    maxLength={100}
+                  />
+                </label>
+                <label className="field">
+                  Group values by
+                  <select
+                    value={categoryEdit.group_by}
+                    onChange={(event) =>
+                      setCategoryEdit({
+                        ...categoryEdit,
+                        group_by: event.target.value,
+                      })
+                    }
+                    required
+                  >
+                    {GROUP_BY_OPTIONS.map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+                {categoryEdit.group_by === "OTHER" && (
+                  <label className="field">
+                    Describe the grouping
+                    <input
+                      value={categoryEdit.group_by_other}
+                      onChange={(event) =>
+                        setCategoryEdit({
+                          ...categoryEdit,
+                          group_by_other: event.target.value,
+                        })
+                      }
+                      required
+                      maxLength={50}
+                    />
+                  </label>
+                )}
+                <button className="btn small">Save</button>
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  onClick={() => setEditingCategoryId(null)}
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <div
+                className="page-head"
+                style={{ marginBottom: "0.5rem", alignItems: "start" }}
+              >
+                <div>
+                  <h3>{c.name}</h3>
+                  <p className="sub">
+                    Values grouped by{" "}
+                    {c.group_by === "OTHER"
+                      ? c.group_by_other || "Other"
+                      : (c.group_by || "TYPE").toLowerCase()}
+                  </p>
+                </div>
+                <div className="actions">
+                  <button
+                    className="btn ghost small"
+                    onClick={() => startEditCategory(c)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    className="btn ghost small"
+                    onClick={() => deleteCategory(c)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="table-wrap">
               <table>
                 <thead>
@@ -252,16 +419,79 @@ export default function CategoriesPage() {
                 <tbody>
                   {(c.types || []).map((t) => (
                     <tr key={t.id} style={{ opacity: t.is_active ? 1 : 0.5 }}>
-                      <td>{t.name}</td>
-                      <td>{Number(t.points_per_item).toLocaleString()} pts</td>
-                      <td>
-                        <button
-                          className="btn ghost small"
-                          onClick={() => toggleActive(t)}
-                        >
-                          {t.is_active ? "Disable" : "Enable"}
-                        </button>
-                      </td>
+                      {editingTypeId === t.id ? (
+                        <>
+                          <td>
+                            <input
+                              value={typeEdit.name}
+                              onChange={(event) =>
+                                setTypeEdit({
+                                  ...typeEdit,
+                                  name: event.target.value,
+                                })
+                              }
+                              required
+                              maxLength={100}
+                              aria-label="Item type name"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              value={typeEdit.points_per_item}
+                              onChange={(event) =>
+                                setTypeEdit({
+                                  ...typeEdit,
+                                  points_per_item: event.target.value,
+                                })
+                              }
+                              required
+                              aria-label="Points per item"
+                            />
+                          </td>
+                          <td>
+                            <button
+                              className="btn small"
+                              onClick={() => saveType(t.id)}
+                            >
+                              Save
+                            </button>{" "}
+                            <button
+                              className="btn ghost small"
+                              onClick={() => setEditingTypeId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td>{t.name}</td>
+                          <td>{Number(t.points_per_item).toLocaleString()} pts</td>
+                          <td>
+                            <button
+                              className="btn ghost small"
+                              onClick={() => toggleActive(t)}
+                            >
+                              {t.is_active ? "Disable" : "Enable"}
+                            </button>{" "}
+                            <button
+                              className="btn ghost small"
+                              onClick={() => startEditType(t)}
+                            >
+                              Edit
+                            </button>{" "}
+                            <button
+                              className="btn ghost small"
+                              onClick={() => deleteType(t)}
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </>
+                      )}
                     </tr>
                   ))}
                 </tbody>
