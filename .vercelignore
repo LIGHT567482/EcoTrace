@@ -1,0 +1,15 @@
+.git
+.vercel
+.venv
+backend
+mobile
+EcoTrace-Android.apk
+*.docx
+*.pdf
+logo.jpeg
+~oTrace.docx
+.env.local
+web/node_modules
+web/dist
+web/.vercel
+web/.env.local
