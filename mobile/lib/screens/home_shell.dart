@@ -345,6 +345,23 @@ class _HomeShellState extends State<HomeShell> {
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
+                onPressed: () =>
+                    context.read<DarkMode>().toggle(),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.dark_mode, size: 16),
+                    SizedBox(width: 4),
+                    Text('Theme'),
+                  ],
+                ),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
                 onPressed: () => _openChangePassword(context),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -503,19 +520,9 @@ class _HomeShellState extends State<HomeShell> {
             const CategoriesScreen(),
           ),
           _Tab(
-            'Activity',
-            const Icon(Icons.timeline),
-            const ActivityScreen(),
-          ),
-          _Tab(
-            'Rewards policy',
-            const Icon(Icons.settings),
-            const RewardPolicyScreen(),
-          ),
-          _Tab(
-            'Audit trail',
-            const Icon(Icons.history),
-            const AuditTrailScreen(),
+            'More',
+            const Icon(Icons.more_horiz),
+            const MoreScreen(),
           ),
           _Tab(
             'Drop-offs',
@@ -593,4 +600,64 @@ class _Tab {
   final Icon icon;
   final Widget screen;
   const _Tab(this.label, this.icon, this.screen);
+}
+
+/// The "More" tab screen: a list of the admin tools that are kept in one
+/// place instead of separate bottom nav buttons.
+class MoreScreen extends StatefulWidget {
+  const MoreScreen({super.key});
+
+  @override
+  State<MoreScreen> createState() => _MoreScreenState();
+}
+
+class _MoreScreenState extends State<MoreScreen> {
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'More',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Admin tools',
+          style: TextStyle(color: kMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 12),
+        ListTile(
+          leading: const Icon(Icons.timeline),
+          title: const Text('Activity'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const ActivityScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.settings),
+          title: const Text('Rewards policy'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const RewardPolicyScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.history),
+          title: const Text('Audit trail'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const AuditTrailScreen(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

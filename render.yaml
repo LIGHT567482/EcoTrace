@@ -15,7 +15,7 @@ services:
       - key: DJANGO_ALLOWED_HOSTS
         sync: false
       - key: CORS_ALLOW_ALL
-        value: "0"
+        value: "1"
       - key: CORS_ALLOWED_ORIGINS
         sync: false
       - key: USE_SQLITE

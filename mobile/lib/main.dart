@@ -29,7 +29,18 @@ class _EcoTraceAppState extends State<EcoTraceApp> {
   @override
   void initState() {
     super.initState();
+    darkMode.addListener(_onThemeChanged);
     _init = widget.session.init();
+  }
+
+  void _onThemeChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    darkMode.removeListener(_onThemeChanged);
+    super.dispose();
   }
 
   @override
