@@ -4,9 +4,48 @@ const Color kBrand = Color(0xFF128A52);
 const Color kBrandDark = Color(0xFF0C6B3F);
 const Color kInk = Color(0xFF16241D);
 const Color kMuted = Color(0xFF5D6F66);
-const Color kSurface = Color(0xFFF5FAF7);
+const Color kSurface = Color(0xFFFFFFFF);
 const Color kLine = Color(0xFFE3E6EA);
 const Color kAmber = Color(0xFFF2A71B);
+const Color kNav = Color(0xFF0C6B3F);
+const Color kNavDark = Color(0xFF095232);
+
+const List<Color> kCardColors = [
+  Color(0xFFEAF7F0),
+  Color(0xFFEAF3FC),
+  Color(0xFFFFF5E2),
+  Color(0xFFF1EEFC),
+  Color(0xFFE9F7F7),
+  Color(0xFFFDEFEF),
+];
+const List<Color> kCardBorders = [
+  Color(0xFFC8E5D5),
+  Color(0xFFC6DDF3),
+  Color(0xFFF0D8A8),
+  Color(0xFFD5CDF0),
+  Color(0xFFC4E3E3),
+  Color(0xFFEFC9CA),
+];
+
+int _toneIndex(int tone) => tone.abs() % kCardColors.length;
+Color cardColor(int tone) => kCardColors[_toneIndex(tone)];
+Color cardBorderColor(int tone) => kCardBorders[_toneIndex(tone)];
+
+Card toneCard({
+  required int tone,
+  required Widget child,
+  EdgeInsetsGeometry? margin,
+}) {
+  return Card(
+    color: cardColor(tone),
+    margin: margin ?? EdgeInsets.zero,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: cardBorderColor(tone)),
+    ),
+    child: child,
+  );
+}
 
 ThemeData buildTheme() {
   return ThemeData(
@@ -14,11 +53,35 @@ ThemeData buildTheme() {
     colorScheme: ColorScheme.fromSeed(seedColor: kBrand),
     scaffoldBackgroundColor: kSurface,
     appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.white,
-      foregroundColor: kInk,
+      backgroundColor: kNav,
+      foregroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: Border(bottom: BorderSide(color: kLine)),
+      shape: Border(bottom: BorderSide(color: Colors.white24)),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: kNav,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: Colors.white24,
+      elevation: 0,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? Colors.white
+              : Colors.white70,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          color: states.contains(WidgetState.selected)
+              ? Colors.white
+              : Colors.white70,
+          fontSize: 12,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+        ),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -35,11 +98,11 @@ ThemeData buildTheme() {
       ),
     ),
     cardTheme: CardThemeData(
-      color: Colors.white,
+      color: kCardColors[0],
       elevation: 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: kLine),
+        side: BorderSide(color: kCardBorders[0]),
       ),
       margin: EdgeInsets.zero,
     ),

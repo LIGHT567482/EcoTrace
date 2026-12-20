@@ -137,40 +137,47 @@ class _CollectorHomeScreenState extends State<CollectorHomeScreen> {
                   icon: Icons.assignment_turned_in_outlined,
                   label: 'Assigned requests',
                   value: '$mineCount',
+                  tone: 0,
                 ),
                 _MetricTile(
                   icon: Icons.pending_actions_outlined,
                   label: 'Ready to collect',
                   value: '$ready',
                   accent: kAmber,
+                  tone: 1,
                 ),
                 _MetricTile(
                   icon: Icons.local_shipping_outlined,
                   label: 'In progress',
                   value: '${collected + inTransit}',
                   accent: const Color(0xFF1F6FBD),
+                  tone: 2,
                 ),
                 _MetricTile(
                   icon: Icons.search,
                   label: 'Available pickups',
                   value: '$availableCount',
                   accent: kBrand,
+                  tone: 3,
                 ),
                 _MetricTile(
                   icon: Icons.inventory_2_outlined,
                   label: 'Items to collect',
                   value: '$items',
+                  tone: 4,
                 ),
                 _MetricTile(
                   icon: Icons.scale_outlined,
                   label: 'E-waste collected',
                   value: '${collectedKg.toStringAsFixed(1)} kg',
+                  tone: 5,
                 ),
                 _MetricTile(
                   icon: Icons.verified_outlined,
                   label: 'Completed',
                   value: '$completed',
                   accent: kBrandDark,
+                  tone: 0,
                 ),
               ],
             ),
@@ -195,8 +202,9 @@ class _CollectorHomeScreenState extends State<CollectorHomeScreen> {
               ],
             ),
             if (active.isEmpty)
-              const Card(
-                child: Padding(
+              toneCard(
+                tone: 1,
+                child: const Padding(
                   padding: EdgeInsets.all(14),
                   child: Text(
                     'No active jobs right now. Browse available pickups to '
@@ -206,15 +214,16 @@ class _CollectorHomeScreenState extends State<CollectorHomeScreen> {
                 ),
               )
             else
-              ...active.take(5).map(
-                    (request) => _ActiveJobCard(
-                      request: request,
+              ...active.take(5).toList().asMap().entries.map(
+                    (entry) => _ActiveJobCard(
+                      request: entry.value,
+                      tone: entry.key,
                       onTap: () async {
                         await Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => RequestDetailScreen(
-                              requestId: request.id,
+                              requestId: entry.value.id,
                             ),
                           ),
                         );
@@ -322,7 +331,8 @@ class _CollectorHomeScreenState extends State<CollectorHomeScreen> {
     int processed,
   ) {
     final total = mine.isEmpty ? 1 : mine.length;
-    return Card(
+    return toneCard(
+      tone: 1,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -380,12 +390,14 @@ class _MetricTile extends StatelessWidget {
   final String label;
   final String value;
   final Color accent;
+  final int tone;
 
   const _MetricTile({
     required this.icon,
     required this.label,
     required this.value,
     this.accent = kBrandDark,
+    this.tone = 0,
   });
 
   @override
@@ -393,9 +405,9 @@ class _MetricTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor(tone),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: kLine),
+        border: Border.all(color: cardBorderColor(tone)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -479,12 +491,18 @@ class _PipelineRow extends StatelessWidget {
 class _ActiveJobCard extends StatelessWidget {
   final CollectionRequest request;
   final VoidCallback onTap;
+  final int tone;
 
-  const _ActiveJobCard({required this.request, required this.onTap});
+  const _ActiveJobCard({
+    required this.request,
+    required this.onTap,
+    this.tone = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return toneCard(
+      tone: tone,
       margin: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),

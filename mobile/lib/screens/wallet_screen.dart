@@ -99,7 +99,8 @@ class _WalletScreenState extends State<WalletScreen> {
               ),
               child: Text(success, style: const TextStyle(color: kBrandDark)),
             ),
-          Card(
+          toneCard(
+            tone: 0,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -180,24 +181,27 @@ class _WalletScreenState extends State<WalletScreen> {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
-          ...(w?.pointTransactions ?? []).map(
-            (t) => Card(
+          ...(w?.pointTransactions ?? []).asMap().entries.map(
+            (entry) => toneCard(
+              tone: entry.key,
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
                 dense: true,
                 leading: Icon(
-                  t.kind == 'CREDIT'
+                  entry.value.kind == 'CREDIT'
                       ? Icons.arrow_downward
                       : Icons.arrow_upward,
-                  color: t.kind == 'CREDIT' ? kBrand : const Color(0xFFC8452F),
+                  color: entry.value.kind == 'CREDIT'
+                      ? kBrand
+                      : const Color(0xFFC8452F),
                   size: 20,
                 ),
                 title: Text(
-                  '${formatPoints(t.points)} pts${t.kind == 'CREDIT' ? '' : ' redeemed'}',
+                  '${formatPoints(entry.value.points)} pts${entry.value.kind == 'CREDIT' ? '' : ' redeemed'}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  '${t.reason}${t.requestReference.isNotEmpty ? '\n${t.requestReference}' : ''}\n${formatDate(t.createdAt)}',
+                  '${entry.value.reason}${entry.value.requestReference.isNotEmpty ? '\n${entry.value.requestReference}' : ''}\n${formatDate(entry.value.createdAt)}',
                 ),
                 isThreeLine: true,
               ),
@@ -213,25 +217,28 @@ class _WalletScreenState extends State<WalletScreen> {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
-            ...(w?.transactions ?? []).map(
-              (t) => Card(
+            ...(w?.transactions ?? []).asMap().entries.map(
+              (entry) => toneCard(
+                tone: entry.key,
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   dense: true,
                   leading: Icon(
-                    t.kind == 'CREDIT'
+                    entry.value.kind == 'CREDIT'
                         ? Icons.arrow_downward
                         : Icons.arrow_upward,
-                    color: t.kind == 'CREDIT'
+                    color: entry.value.kind == 'CREDIT'
                         ? kBrand
                         : const Color(0xFFC8452F),
                     size: 20,
                   ),
                   title: Text(
-                    formatUGX(t.amount),
+                    formatUGX(entry.value.amount),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: Text('${t.reason}\n${formatDate(t.createdAt)}'),
+                  subtitle: Text(
+                    '${entry.value.reason}\n${formatDate(entry.value.createdAt)}',
+                  ),
                   isThreeLine: true,
                 ),
               ),

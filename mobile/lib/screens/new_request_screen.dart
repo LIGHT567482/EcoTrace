@@ -291,7 +291,8 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Card(
+          toneCard(
+            tone: 2,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(

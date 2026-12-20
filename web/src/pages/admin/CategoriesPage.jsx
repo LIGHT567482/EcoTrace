@@ -37,6 +37,7 @@ export default function CategoriesPage() {
   });
   const [editingTypeId, setEditingTypeId] = useState(null);
   const [typeEdit, setTypeEdit] = useState({ name: "", points_per_item: "" });
+  const [openId, setOpenId] = useState(null);
 
   function load() {
     const query = new URLSearchParams();
@@ -312,9 +313,12 @@ export default function CategoriesPage() {
         />
       </label>
 
-      <div className="grid cols-2">
-        {categories.map((c) => (
-          <div className="card" key={c.id}>
+      <div className="cat-grid">
+        {categories.map((c, index) => (
+          <div
+            className={`card cat-card cat-tone-${index % 6}${openId === c.id ? " is-open" : ""}`}
+            key={c.id}
+          >
             {editingCategoryId === c.id ? (
               <form
                 className="form row"
@@ -378,19 +382,30 @@ export default function CategoriesPage() {
                 </button>
               </form>
             ) : (
-              <div
-                className="page-head"
-                style={{ marginBottom: "0.5rem", alignItems: "start" }}
-              >
-                <div>
-                  <h3>{c.name}</h3>
-                  <p className="sub">
-                    Values grouped by{" "}
-                    {c.group_by === "OTHER"
-                      ? c.group_by_other || "Other"
-                      : (c.group_by || "TYPE").toLowerCase()}
-                  </p>
-                </div>
+              <div className="cat-card-head">
+                <button
+                  type="button"
+                  className="cat-toggle"
+                  aria-expanded={openId === c.id}
+                  aria-controls={`cat-panel-${c.id}`}
+                  onClick={() => setOpenId(openId === c.id ? null : c.id)}
+                >
+                  <span className="cat-toggle-text">
+                    <h3>{c.name}</h3>
+                    <span className="sub">
+                      Values grouped by{" "}
+                      {c.group_by === "OTHER"
+                        ? c.group_by_other || "Other"
+                        : (c.group_by || "TYPE").toLowerCase()}
+                      {" · "}
+                      {(c.types || []).length} item type
+                      {(c.types || []).length === 1 ? "" : "s"}
+                    </span>
+                  </span>
+                  <span className="cat-chevron" aria-hidden="true">
+                    {openId === c.id ? "▴" : "▾"}
+                  </span>
+                </button>
                 <div className="actions">
                   <button
                     className="btn ghost small"
@@ -407,7 +422,8 @@ export default function CategoriesPage() {
                 </div>
               </div>
             )}
-            <div className="table-wrap">
+            {openId === c.id && (
+            <div className="table-wrap cat-panel" id={`cat-panel-${c.id}`}>
               <table>
                 <thead>
                   <tr>
@@ -417,6 +433,13 @@ export default function CategoriesPage() {
                   </tr>
                 </thead>
                 <tbody>
+                  {!(c.types || []).length && (
+                    <tr>
+                      <td colSpan={3} className="empty">
+                        No item types yet.
+                      </td>
+                    </tr>
+                  )}
                   {(c.types || []).map((t) => (
                     <tr key={t.id} style={{ opacity: t.is_active ? 1 : 0.5 }}>
                       {editingTypeId === t.id ? (
@@ -497,6 +520,7 @@ export default function CategoriesPage() {
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         ))}
       </div>

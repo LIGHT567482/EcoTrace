@@ -79,19 +79,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
             children: [
-              _stat('Requests', '${s['total_requests'] ?? 0}'),
-              _stat('Items collected', '${s['recycled_items'] ?? 0}'),
-              _stat('E-waste collected', '$collectedWeight kg'),
-              _stat('Requests processed', '${s['processed_requests'] ?? 0}'),
+              _stat('Requests', '${s['total_requests'] ?? 0}', tone: 0),
+              _stat('Items collected', '${s['recycled_items'] ?? 0}', tone: 1),
+              _stat('E-waste collected', '$collectedWeight kg', tone: 2),
+              _stat('Requests processed', '${s['processed_requests'] ?? 0}',
+                  tone: 3),
               _stat('Reward credits', formatUGX(s['reward_credits_ugx'] ?? 0),
-                  amber: true),
+                  amber: true, tone: 4),
             ],
           ),
           const SizedBox(height: 16),
           const Text('Requests by status',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Card(
+          toneCard(
+            tone: 2,
             child: Column(
               children: byStatus.entries
                   .map((e) => ListTile(
@@ -108,7 +110,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           const Text('Users by role',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Card(
+          toneCard(
+            tone: 3,
             child: Column(
               children: byRole.entries
                   .map((e) => ListTile(
@@ -123,7 +126,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
           if (wallet != null) ...[
             const SizedBox(height: 16),
-            Card(
+            toneCard(
+              tone: 4,
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -148,7 +152,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           const Text('Items by category',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Card(
+          toneCard(
+            tone: 5,
             child: Column(
               children: categories
                   .map((c) => ListTile(
@@ -166,13 +171,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  Widget _stat(String label, String value, {bool amber = false}) {
+  Widget _stat(String label, String value,
+      {bool amber = false, int tone = 0}) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor(tone),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFDDE7E1)),
+        border: Border.all(color: cardBorderColor(tone)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

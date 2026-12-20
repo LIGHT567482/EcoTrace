@@ -227,8 +227,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ),
                     ),
                   if (error.isNotEmpty) ErrorBanner(message: error),
-                  ...items.map(
-                    (notification) => Card(
+                  ...items.asMap().entries.map((entry) {
+                    final notification = entry.value;
+                    return toneCard(
+                      tone: entry.key,
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ExpansionTile(
                         key: PageStorageKey(notification.id),
@@ -306,8 +308,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                         ],
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                   if (items.isEmpty && error.isEmpty)
                     const EmptyView(message: 'No notifications yet.'),
                 ],

@@ -271,44 +271,57 @@ class _UsersScreenState extends State<UsersScreen> {
             style: TextStyle(color: kMuted, fontSize: 12),
           ),
           const SizedBox(height: 8),
-          ...resets.map((r) => Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: const Icon(Icons.pin_outlined),
-                  title: Text('${r['code']}'),
-                  subtitle: Text(
-                    '${r['user']} · ${r['phone']}\n'
-                    'Expires at ${_clock(r['expires_at'])}',
-                  ),
-                  isThreeLine: true,
-                ),
-              )),
-          const SizedBox(height: 8),
-        ],
-        ...users.map((u) => Card(
+          ...resets.asMap().entries.map((entry) {
+            final r = entry.value;
+            return toneCard(
+              tone: entry.key,
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
-                title: Text(u.fullName.isNotEmpty ? u.fullName : u.phone),
-                subtitle: Text('${u.phone} · ${u.role} · ${u.town}'),
+                leading: const Icon(Icons.pin_outlined),
+                title: Text('${r['code']}'),
+                subtitle: Text(
+                  '${r['user']} · ${r['phone']}\n'
+                  'Expires at ${_clock(r['expires_at'])}',
+                ),
+                isThreeLine: true,
+              ),
+            );
+          }),
+          const SizedBox(height: 8),
+        ],
+        ...users.asMap().entries.map((entry) => toneCard(
+              tone: entry.key,
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                title: Text(
+                  entry.value.fullName.isNotEmpty
+                      ? entry.value.fullName
+                      : entry.value.phone,
+                ),
+                subtitle: Text(
+                  '${entry.value.phone} · ${entry.value.role} · ${entry.value.town}',
+                ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     StatusChip(
-                      status: u.isActive ? 'PROCESSED' : 'CANCELLED',
-                      label: u.isActive ? 'Active' : 'Disabled',
+                      status: entry.value.isActive ? 'PROCESSED' : 'CANCELLED',
+                      label: entry.value.isActive ? 'Active' : 'Disabled',
                     ),
                     IconButton(
                       icon: Icon(
-                        u.isActive ? Icons.block : Icons.check_circle_outline,
+                        entry.value.isActive
+                            ? Icons.block
+                            : Icons.check_circle_outline,
                         size: 20,
                       ),
-                      tooltip: u.isActive ? 'Disable' : 'Enable',
-                      onPressed: () => toggle(u),
+                      tooltip: entry.value.isActive ? 'Disable' : 'Enable',
+                      onPressed: () => toggle(entry.value),
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete_outline, size: 20),
                       tooltip: 'Delete',
-                      onPressed: () => remove(u),
+                      onPressed: () => remove(entry.value),
                     ),
                   ],
                 ),

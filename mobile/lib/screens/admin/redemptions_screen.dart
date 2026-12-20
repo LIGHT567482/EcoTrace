@@ -104,7 +104,10 @@ class _RedemptionsScreenState extends State<RedemptionsScreen> {
               ),
               child: Text(success, style: const TextStyle(color: kBrandDark)),
             ),
-          ...items.map((r) => Card(
+          ...items.asMap().entries.map((entry) {
+            final r = entry.value;
+            return toneCard(
+                tone: entry.key,
                 margin: const EdgeInsets.only(bottom: 10),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -154,7 +157,8 @@ class _RedemptionsScreenState extends State<RedemptionsScreen> {
                     ],
                   ),
                 ),
-              )),
+              );
+          }),
           if (items.isEmpty && error.isEmpty)
             const EmptyView(message: 'No redemption requests.'),
         ],

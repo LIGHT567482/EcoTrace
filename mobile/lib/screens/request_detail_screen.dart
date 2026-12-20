@@ -203,7 +203,8 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   if (error.isNotEmpty) ErrorBanner(message: error),
-                  Card(
+                  toneCard(
+                    tone: 0,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(
@@ -310,7 +311,8 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Card(
+                  toneCard(
+                    tone: 2,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(
@@ -352,7 +354,8 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Card(
+                  toneCard(
+                    tone: 1,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(

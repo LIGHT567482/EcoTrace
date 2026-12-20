@@ -323,9 +323,10 @@ class _DropOffsScreenState extends State<DropOffsScreen> {
             onChanged: (value) => setState(() => query = value),
           ),
           const SizedBox(height: 12),
-          ...visible.map(
-            (p) => Card(
-              color: p.isActive ? null : Colors.grey.shade100,
+          ...visible.asMap().entries.map((entry) {
+            final p = entry.value;
+            return toneCard(
+              tone: entry.key,
               margin: const EdgeInsets.only(bottom: 10),
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -474,8 +475,8 @@ class _DropOffsScreenState extends State<DropOffsScreen> {
                   ],
                 ),
               ),
-            ),
-          ),
+            );
+          }),
           if (visible.isEmpty && error.isEmpty)
             EmptyView(
               message: points.isEmpty
@@ -488,7 +489,8 @@ class _DropOffsScreenState extends State<DropOffsScreen> {
   }
 
   Widget _stationForm() {
-    return Card(
+    return toneCard(
+      tone: 0,
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(14),

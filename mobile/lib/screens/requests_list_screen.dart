@@ -79,13 +79,15 @@ class _RequestsListScreenState extends State<RequestsListScreen> {
           if (!loading && requests.isEmpty && error.isEmpty)
             widget.placeholder ??
                 const EmptyView(message: 'No requests to show.'),
-          ...requests.map((r) => _RequestCard(
-                request: r,
+          ...requests.asMap().entries.map((entry) => _RequestCard(
+                request: entry.value,
+                tone: entry.key,
                 onTap: () async {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => RequestDetailScreen(requestId: r.id),
+                      builder: (_) =>
+                          RequestDetailScreen(requestId: entry.value.id),
                     ),
                   );
                   load();
@@ -100,12 +102,18 @@ class _RequestsListScreenState extends State<RequestsListScreen> {
 class _RequestCard extends StatelessWidget {
   final CollectionRequest request;
   final VoidCallback onTap;
+  final int tone;
 
-  const _RequestCard({required this.request, required this.onTap});
+  const _RequestCard({
+    required this.request,
+    required this.onTap,
+    this.tone = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return toneCard(
+      tone: tone,
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),

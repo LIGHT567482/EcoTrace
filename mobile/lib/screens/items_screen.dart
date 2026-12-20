@@ -145,7 +145,8 @@ class _ItemsScreenState extends State<ItemsScreen> {
         ),
         const SizedBox(height: 12),
         if (error.isNotEmpty) ErrorBanner(message: error),
-        Card(
+        toneCard(
+          tone: 0,
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -245,22 +246,25 @@ class _ItemsScreenState extends State<ItemsScreen> {
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        ...items.map(
-          (it) => Card(
+        ...items.asMap().entries.map(
+          (entry) => toneCard(
+            tone: entry.key,
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
-              title: Text('${it.typeName} × ${it.quantity}'),
-              subtitle: Text('${it.categoryName} · ${it.condition}'),
+              title: Text('${entry.value.typeName} × ${entry.value.quantity}'),
+              subtitle: Text(
+                '${entry.value.categoryName} · ${entry.value.condition}',
+              ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '${formatPoints(it.points)} pts',
+                    '${formatPoints(entry.value.points)} pts',
                     style: const TextStyle(fontSize: 12, color: kBrandDark),
                   ),
                   IconButton(
                     icon: const Icon(Icons.delete_outline, size: 20),
-                    onPressed: () => remove(it.id),
+                    onPressed: () => remove(entry.value.id),
                   ),
                 ],
               ),

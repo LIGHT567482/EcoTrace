@@ -35,7 +35,8 @@ class HomePlaceholder extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
+        toneCard(
+          tone: 0,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -89,7 +90,8 @@ class HomePlaceholder extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Card(
+        toneCard(
+          tone: 1,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -131,9 +133,9 @@ class _StatTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor(2),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: kLine),
+        border: Border.all(color: cardBorderColor(2)),
       ),
       child: Column(
         children: [

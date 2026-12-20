@@ -152,7 +152,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           if (error.isNotEmpty) ErrorBanner(message: error),
-          Card(
+          toneCard(
+            tone: 0,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -202,7 +203,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Card(
+          toneCard(
+            tone: 1,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -244,45 +246,60 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          ...categories.map(
-            (c) => Card(
+          ...categories.asMap().entries.map((entry) {
+            final index = entry.key;
+            final c = entry.value;
+            return toneCard(
+              tone: index,
               margin: const EdgeInsets.only(bottom: 10),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      c.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
-                    ),
-                    Text(
-                      'Values grouped by ${c.groupBy == 'OTHER' ? c.groupByOther : c.groupBy.toLowerCase()}',
-                      style: const TextStyle(color: kMuted, fontSize: 13),
-                    ),
-                    const SizedBox(height: 6),
-                    ...c.types.map(
-                      (t) => ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(t.name),
-                        subtitle: Text(
-                          '${formatPoints(t.pointsPerItem)} pts / item',
-                        ),
-                        trailing: TextButton(
-                          onPressed: () => toggle(t),
-                          child: Text(t.isActive ? 'Disable' : 'Enable'),
-                        ),
-                      ),
-                    ),
-                  ],
+              child: ExpansionTile(
+                shape: const Border(),
+                collapsedShape: const Border(),
+                tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+                childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                iconColor: kBrandDark,
+                collapsedIconColor: kBrandDark,
+                title: Text(
+                  c.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
                 ),
+                subtitle: Text(
+                  'Values grouped by ${c.groupBy == 'OTHER' ? c.groupByOther : c.groupBy.toLowerCase()} · ${c.types.length} item type${c.types.length == 1 ? '' : 's'}',
+                  style: const TextStyle(color: kMuted, fontSize: 13),
+                ),
+                children: c.types.isEmpty
+                    ? const [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              'No item types yet.',
+                              style: TextStyle(color: kMuted),
+                            ),
+                          ),
+                        ),
+                      ]
+                    : c.types.map(
+                        (t) => ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(t.name),
+                          subtitle: Text(
+                            '${formatPoints(t.pointsPerItem)} pts / item',
+                          ),
+                          trailing: TextButton(
+                            onPressed: () => toggle(t),
+                            child: Text(t.isActive ? 'Disable' : 'Enable'),
+                          ),
+                        ),
+                      ).toList(),
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
     );
