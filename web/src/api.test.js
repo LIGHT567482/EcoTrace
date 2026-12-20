@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 describe("API base URL wiring", () => {
-  it("uses the configured production API URL", async () => {
+  it("uses the same-origin API proxy in production", async () => {
     vi.stubEnv("DEV", false);
     vi.stubEnv("VITE_API_URL", "");
     vi.stubGlobal(
@@ -25,7 +25,7 @@ describe("API base URL wiring", () => {
 
     expect(result).toEqual({ status: "ok" });
     expect(fetch).toHaveBeenCalledWith(
-      "https://ecotrace-api-sr9f.onrender.com/api/health/",
+      "/api/health/",
       expect.objectContaining({ method: "GET" }),
     );
   });

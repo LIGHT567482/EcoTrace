@@ -448,12 +448,12 @@ class _HomeShellState extends State<HomeShell> {
             const Icon(Icons.timeline),
             const RequestsListScreen(scope: 'all'),
           ),
-          _Tab(
-            'Drop-offs',
-            const Icon(Icons.place_outlined),
-            const DropOffsScreen(),
-          ),
           _Tab('Map', const Icon(Icons.map_outlined), const MapScreen()),
+          _Tab(
+            'More',
+            const Icon(Icons.more_horiz),
+            const MoreScreen(),
+          ),
         ];
       case 'RECYCLER':
         return [
@@ -493,12 +493,12 @@ class _HomeShellState extends State<HomeShell> {
             const Icon(Icons.sync_alt),
             const RequestsListScreen(scope: 'incoming'),
           ),
-          _Tab(
-            'Drop-offs',
-            const Icon(Icons.place_outlined),
-            const DropOffsScreen(),
-          ),
           _Tab('Map', const Icon(Icons.map_outlined), const MapScreen()),
+          _Tab(
+            'More',
+            const Icon(Icons.more_horiz),
+            const MoreScreen(),
+          ),
         ];
       case 'ADMIN':
         return [
@@ -519,17 +519,12 @@ class _HomeShellState extends State<HomeShell> {
             const Icon(Icons.category_outlined),
             const CategoriesScreen(),
           ),
+          _Tab('Map', const Icon(Icons.map_outlined), const MapScreen()),
           _Tab(
             'More',
             const Icon(Icons.more_horiz),
             const MoreScreen(),
           ),
-          _Tab(
-            'Drop-offs',
-            const Icon(Icons.place_outlined),
-            const DropOffsScreen(),
-          ),
-          _Tab('Map', const Icon(Icons.map_outlined), const MapScreen()),
         ];
       default:
         return [
@@ -584,12 +579,12 @@ class _HomeShellState extends State<HomeShell> {
             const Icon(Icons.account_balance_wallet_outlined),
             const WalletScreen(),
           ),
-          _Tab(
-            'Drop-offs',
-            const Icon(Icons.place_outlined),
-            const DropOffsScreen(),
-          ),
           _Tab('Map', const Icon(Icons.map_outlined), const MapScreen()),
+          _Tab(
+            'More',
+            const Icon(Icons.more_horiz),
+            const MoreScreen(),
+          ),
         ];
     }
   }
@@ -622,6 +617,22 @@ class _MoreScreenState extends State<MoreScreen> {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
+        const Text(
+          'Features',
+          style: TextStyle(color: kMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 12),
+        ListTile(
+          leading: const Icon(Icons.place_outlined),
+          title: const Text('Drop-offs'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const DropOffsScreen(),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         const Text(
           'Admin tools',
           style: TextStyle(color: kMuted, fontSize: 13),

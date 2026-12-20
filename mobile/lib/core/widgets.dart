@@ -3,20 +3,16 @@ import 'package:flutter/material.dart';
 const Color kBrand = Color(0xFF128A52);
 const Color kBrandDark = Color(0xFF0C6B3F);
 const Color kInk = Color(0xFF16241D);
-const Color kMuted = Color(0xFF5D6F66);
+const Color kMuted = Color(0xFF000000);
 const Color kSurface = Color(0xFFFFFFFF);
 const Color kLine = Color(0xFFE3E6EA);
 const Color kAmber = Color(0xFFF2A71B);
 const Color kNav = Color(0xFF0C6B3F);
 const Color kNavDark = Color(0xFF095232);
 
+// Every card uses the same light green so the card list has no random mix.
 const List<Color> kCardColors = [
   Color(0xFFcdeeda),
-  Color(0xFFcfe1fa),
-  Color(0xFFFFe6b3),
-  Color(0xFFdfd5fa),
-  Color(0xFFc6ecea),
-  Color(0xFFF7c7c7),
 ];
 class DarkMode extends ChangeNotifier {
   bool value = false;
@@ -29,11 +25,6 @@ class DarkMode extends ChangeNotifier {
 
 const List<Color> kCardBorders = [
   Color(0xFF9ed6b6),
-  Color(0xFFa5c4f0),
-  Color(0xFFF2cd7d),
-  Color(0xFFc0b3f2),
-  Color(0xFFA3d6d6),
-  Color(0xFFeba9a9),
 ];
 
 int _toneIndex(int tone) => tone.abs() % kCardColors.length;
@@ -52,7 +43,16 @@ Card toneCard({
       borderRadius: BorderRadius.circular(12),
       side: BorderSide(color: cardBorderColor(tone)),
     ),
-    child: child,
+    // Keep the text black on the light green card, also in dark theme.
+    child: ListTileTheme(
+      textColor: Colors.black,
+      iconColor: Colors.black,
+      selectedColor: Colors.black,
+      child: DefaultTextStyle(
+        style: const TextStyle(color: Colors.black),
+        child: child,
+      ),
+    ),
   );
 }
 

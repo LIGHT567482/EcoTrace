@@ -6,6 +6,10 @@
   "outputDirectory": "web/dist",
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "https://ecotrace-api-sr9f.onrender.com/api/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

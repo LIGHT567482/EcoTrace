@@ -274,23 +274,7 @@ small {
   border-radius: var(--radius);
   padding: 1.1rem 1.25rem;
   box-shadow: var(--shadow);
-}
-
-/* Soft card tones cycle through grid rows and card lists. */
-.card:nth-child(6n+1) { --card-bg: #cdeeda; --card-line: #9ed6b6; }
-.card:nth-child(6n+2) { --card-bg: #cfe1fa; --card-line: #a5c4f0; }
-.card:nth-child(6n+3) { --card-bg: #ffe6b3; --card-line: #f2cd7d; }
-.card:nth-child(6n+4) { --card-bg: #dfd5fa; --card-line: #c0b3f2; }
-.card:nth-child(6n+5) { --card-bg: #c6ecea; --card-line: #a3d6d6; }
-.card:nth-child(6n) { --card-bg: #f7c7c7; --card-line: #eba9a9; }
-
-/* Cards kept neutral on purpose. */
-.card.notification-card,
-.card.message-panel,
-.map-page .card,
-.print-report .card {
-  --card-bg: #ffffff;
-  --card-line: var(--line);
+  color: #000000;
 }
 
 .card h3 {
@@ -2122,12 +2106,6 @@ span.lp-logo {
   transform: translateY(-2px);
 }
 
-.card.cat-card.cat-tone-0 { --card-bg: #cdeeda; --card-line: #9ed6b6; }
-.card.cat-card.cat-tone-1 { --card-bg: #cfe1fa; --card-line: #a5c4f0; }
-.card.cat-card.cat-tone-2 { --card-bg: #ffe6b3; --card-line: #f2cd7d; }
-.card.cat-card.cat-tone-3 { --card-bg: #dfd5fa; --card-line: #c0b3f2; }
-.card.cat-card.cat-tone-4 { --card-bg: #c6ecea; --card-line: #a3d6d6; }
-.card.cat-card.cat-tone-5 { --card-bg: #f7c7c7; --card-line: #eba9a9; }
 
 .cat-card-head {
   display: flex;
@@ -2251,4 +2229,16 @@ html.dark {
 
 html.dark body {
   color: #ffffff;
+}
+
+/* All cards use the light green background and black text in both themes. */
+.card h3,
+.card .sub,
+.card .stat,
+.card p,
+.card td,
+.card th,
+.card li,
+.card strong {
+  color: #000000;
 }

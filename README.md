@@ -164,7 +164,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-Points at the API via `VITE_API_URL` (default `https://ecotrace-api-sr9f.onrender.com/api`). `npm run build` produces `dist/`; `npm run lint` runs Oxlint.
+Points at the API via `VITE_API_URL`. In production the web app calls same-origin `/api/*`, which `vercel.json` proxies to `https://ecotrace-api-sr9f.onrender.com/api/*` (so browsers never need direct access to onrender.com); local dev defaults to `http://<host>:8000/api`. `npm run build` produces `dist/`; `npm run lint` runs Oxlint.
 
 Signed-out visitors to `/` get the marketing landing page (sign-in and registration remain at `/login` and `/register`). Once signed in, the sidebar footer always shows the profile chip together with the **Sign out** button; below the 860 px breakpoint the sidebar collapses behind the hamburger and the footer appears with it. The web build never uses the three-dot account menu - that control belongs to the Android app only.
 
@@ -176,7 +176,7 @@ flutter pub get
 flutter run --dart-define=API_URL=http://10.0.2.2:8000/api   # local backend on an emulator
 ```
 
-Without the define the app talks to the deployed API (`https://ecotrace-api-sr9f.onrender.com/api`), which is also the default for the web app. The app is offline-first: it caches every GET and queues writes until the API answers again.
+Without the define the app talks to the deployed API (`https://ecotrace-api-sr9f.onrender.com/api`). The app is offline-first: it caches every GET and queues writes until the API answers again.
 
 The app bar account controls adapt to the device: the three vertical dots (⋮) overflow menu - holding the profile and **Sign out** - appears only in the Android app on screens narrower than 600 dp. On wider Android layouts, and on the Flutter web build, the profile and the **Sign out** button are shown inline in the app bar instead (labelled button when the screen is wide enough, icon-only when it is not).
 

@@ -1,6 +1,6 @@
 const DEFAULT_BASE = import.meta.env.DEV
   ? `${window.location.protocol}//${window.location.hostname}:8000/api`
-  : "https://ecotrace-api-sr9f.onrender.com/api";
+  : "/api";
 const BASE = (import.meta.env.VITE_API_URL || DEFAULT_BASE).replace(/\/+$/, "");
 
 export function getAccess() {
